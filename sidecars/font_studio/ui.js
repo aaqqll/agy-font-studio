@@ -1,0 +1,152 @@
+export function createFontStudioApp(root, adapter) {
+  let state = normalize(adapter.getState());
+  const style = document.createElement('style');
+  style.textContent = `
+    :host{color-scheme:light dark;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif}
+    *{box-sizing:border-box}button,input,select{font:inherit}button{cursor:pointer}
+    .afs-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;padding:24px}
+    .afs-window{width:min(920px,100%);max-height:min(880px,100%);overflow:auto;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:16px;background:var(--card,#181818);color:var(--foreground,#eee);box-shadow:0 24px 80px rgba(0,0,0,.35)}
+    .afs-sidecar{min-height:100vh;background:var(--background,#fafafa);color:var(--foreground,#1f2328);padding:22px}
+    .afs-sidecar .afs-content{max-width:880px;margin:auto}
+    .afs-content{padding:22px}.afs-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px;position:sticky;top:0;z-index:3;background:var(--card,#181818);padding:4px 0 12px}
+    .afs-sidecar .afs-header{background:var(--background,#fafafa)}
+    .afs-title{flex:1}.afs-title h1{font-size:22px;line-height:1.35;margin:0 0 5px}.afs-title p{margin:0;font-size:12px;line-height:1.6;color:var(--muted-foreground,#888)}
+    .afs-close,.afs-small,.afs-chip,.afs-reset{border:1px solid var(--border,rgba(128,128,128,.25));background:var(--secondary,rgba(128,128,128,.1));color:inherit;border-radius:8px;padding:7px 11px;font-size:12px}
+    .afs-close{font-size:18px;line-height:1;padding:6px 10px}.afs-primary{background:var(--primary,#6d5dfc);color:var(--primary-foreground,#fff);border-color:transparent}
+    .afs-chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px}.afs-chip:hover,.afs-small:hover{filter:brightness(1.12)}
+    .afs-section{border-top:1px solid var(--border,rgba(128,128,128,.22));padding:18px 0}.afs-section h2{font-size:15px;margin:0 0 5px}.afs-intro{font-size:12px;color:var(--muted-foreground,#888);margin:0 0 12px;line-height:1.6}
+    .afs-row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--border,rgba(128,128,128,.2)) 55%,transparent)}
+    .afs-label{flex:1;min-width:150px}.afs-label strong{display:block;font-size:13px;font-weight:500}.afs-label small{display:block;margin-top:3px;font-size:11px;line-height:1.5;color:var(--muted-foreground,#888)}
+    .afs-control{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;max-width:62%}.afs-control input[type=text],.afs-control select{width:230px;max-width:100%;border:1px solid var(--border,rgba(128,128,128,.3));border-radius:7px;background:var(--background,#111);color:inherit;padding:7px 9px;font-size:12px}
+    .afs-control input[type=range]{width:150px;accent-color:var(--primary,#6d5dfc)}.afs-value{min-width:48px;text-align:right;font-size:12px;color:var(--muted-foreground,#888)}
+    .afs-color{display:grid;grid-template-columns:minmax(120px,1fr) 1fr 1fr;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--border,rgba(128,128,128,.2)) 55%,transparent)}
+    .afs-color label{font-size:12px}.afs-color-control{display:flex;align-items:center;gap:6px}.afs-color-control input[type=color]{width:30px;height:28px;padding:1px;border:1px solid var(--border,#555);border-radius:6px;background:transparent}.afs-color-control input[type=text]{width:78px;border:1px solid var(--border,#555);border-radius:6px;background:var(--background,#111);color:inherit;padding:5px;font:11px ui-monospace,monospace}
+    .afs-preview{border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;padding:18px;margin:12px 0 20px;background:var(--background,rgba(128,128,128,.05));overflow:auto}.afs-preview h2{margin:0 0 8px}.afs-preview p{line-height:1.75}.afs-preview code{padding:2px 5px;border-radius:4px;background:var(--secondary,rgba(128,128,128,.12))}.afs-preview pre{padding:12px;border-radius:8px;overflow:auto;background:var(--secondary,rgba(128,128,128,.12))}.afs-preview blockquote{margin:10px 0;padding-left:12px;border-left:3px solid var(--border,#888)}
+    .afs-actions{display:flex;gap:8px;flex-wrap:wrap}.afs-css{white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto;padding:12px;border-radius:8px;background:var(--secondary,rgba(128,128,128,.08));font:11px/1.55 ui-monospace,monospace}.afs-status{font-size:11px;color:var(--muted-foreground,#888);margin-left:8px}
+    @media(max-width:650px){.afs-row{align-items:flex-start;flex-direction:column}.afs-control{max-width:100%;justify-content:flex-start}.afs-control input[type=text],.afs-control select{width:min(330px,80vw)}.afs-color{grid-template-columns:1fr}.afs-backdrop{padding:0}.afs-window{max-height:100%;height:100%;border-radius:0}.afs-content{padding:16px}}
+  `;
+  root.appendChild(style);
+  const page = document.createElement('div');
+  root.appendChild(page);
+
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const save = next => {
+    state = normalize({ ...next, updatedAt: Date.now() });
+    const result = adapter.save(clone(state));
+    if (result && typeof result.then === 'function') result.then(nextState => { if (nextState) { state = normalize(nextState); render(); } });
+    render();
+  };
+  const patch = value => save({ ...state, ...value });
+  const patchMd = value => save({ ...state, md: { ...state.md, ...value } });
+  const follow = value => value ? String(value) : '跟随';
+  const selected = (a, b) => a === b ? ' selected' : '';
+
+  function familyRow(label, desc, value, action, mono = false) {
+    const choices = mono ? FONT_CHOICES.filter(row => !row[0] || [STACK.anthropicMono, STACK.mono, STACK.monoCN, STACK.sarasa].includes(row[0])) : FONT_CHOICES;
+    const custom = value && !choices.some(row => row[0] === value);
+    return `<div class="afs-row"><div class="afs-label"><strong>${label}</strong><small>${desc}</small></div><div class="afs-control"><select data-family-select="${action}">${choices.map(row => `<option value="${escapeHtml(row[0])}"${selected(value, row[0])}>${row[1]}</option>`).join('')}${custom ? `<option value="${escapeHtml(value)}" selected>自定义</option>` : ''}</select><input type="text" data-family="${action}" value="${escapeHtml(value)}" placeholder="留空 = 跟随；可输入完整字体栈"></div></div>`;
+  }
+  function rangeRow(label, desc, value, min, max, action, unit = 'px', step = 1) {
+    return `<div class="afs-row"><div class="afs-label"><strong>${label}</strong><small>${desc}</small></div><div class="afs-control"><input type="range" min="0" max="${max}" step="${step}" value="${value}" data-range="${action}" data-min="${min}"><span class="afs-value">${value ? value + unit : '跟随'}</span><button class="afs-reset" data-reset-range="${action}">重置</button></div></div>`;
+  }
+  function weightRow(label, key) {
+    return `<div class="afs-row"><div class="afs-label"><strong>${label}</strong></div><div class="afs-control"><select data-weight="${key}">${[100,200,300,400,500,600,700,800,900].map(w => `<option value="${w}"${selected(state.weights[key], w)}>${w}</option>`).join('')}</select></div></div>`;
+  }
+  function colorRows(colors, scope) {
+    const fields = scope === 'global' ? COLOR_FIELDS.filter(row => ['text', 'secondary', 'link'].includes(row[0])) : COLOR_FIELDS;
+    return `<div class="afs-color" style="border-bottom:0;font-size:11px;color:var(--muted-foreground,#888)"><span>项目</span><span>浅色模式</span><span>深色模式</span></div>` + fields.map(([key, label]) => {
+      const value = colors[key] || {};
+      return `<div class="afs-color"><label>${label}</label>${['light', 'dark'].map(mode => `<div class="afs-color-control"><input type="color" value="${value[mode] || (mode === 'light' ? '#333333' : '#dddddd')}" data-color="${scope}:${key}:${mode}"><input type="text" value="${value[mode] || ''}" placeholder="默认" data-hex="${scope}:${key}:${mode}"><button class="afs-reset" data-reset-color="${scope}:${key}:${mode}" title="恢复默认">↺</button></div>`).join('')}</div>`;
+    }).join('');
+  }
+
+  function previewHtml() {
+    const md = state.md;
+    const text = md.family || state.textFamily || 'system-ui,sans-serif';
+    const code = md.codeFamily || state.codeFamily || 'ui-monospace,monospace';
+    const size = key => md.sizes[key] || (key === 'base' ? state.textSize : key === 'codeBlock' ? state.codeSize : 0);
+    const color = (key, fallback = 'currentColor') => md.colors[key]?.light || md.colors[key]?.dark || fallback;
+    return `<div class="afs-preview" style="font-family:${escapeHtml(text)};font-size:${size('base') || 14}px;line-height:${md.lineHeight || state.lineHeight || 1.7};color:${color('text')}"><h2 style="font-family:${escapeHtml(text)};font-size:${size('h2') || 19}px;font-weight:${state.weights.heading};color:${color('heading')}">Markdown 排版预览</h2><p>正文、<strong style="font-weight:${state.weights.strong};color:${color('strong')}">强调文字</strong>、<a href="#" onclick="return false" style="color:${color('link', '#6d5dfc')}">链接</a> 与 <code style="font-family:${escapeHtml(code)};font-size:${size('code') || 12}px;color:${color('inlineCode')};background:${color('inlineCodeBg', 'rgba(128,128,128,.12)')}">inlineCode()</code>。</p><blockquote style="border-left-color:${color('quote', '#888')}">引用文字与中文排版。</blockquote><pre style="font-family:${escapeHtml(code)};font-size:${size('codeBlock') || 12}px;line-height:${md.codeLineHeight || 1.55};background:${color('codeBlockBg', 'rgba(128,128,128,.1)')};color:${color('codeBlockText')}"><code>const 提示 = "中文"; <span style="font-family:${escapeHtml(md.commentFamily || code)};color:${color('comment', '#888')}">// 更纱黑体注释</span></code></pre></div>`;
+  }
+
+  function render(nextState) {
+    if (nextState !== undefined) state = normalize(nextState);
+    const prevWin = page.querySelector('.afs-window');
+    const winScrollTop = prevWin ? prevWin.scrollTop : 0;
+    const winScrollLeft = prevWin ? prevWin.scrollLeft : 0;
+    const docScroller = !adapter.native ? (document.scrollingElement || document.documentElement) : null;
+    const docScrollTop = docScroller ? docScroller.scrollTop : 0;
+    const prevDetailsOpen = Boolean(page.querySelector('details')?.open);
+    page.className = adapter.native ? 'afs-backdrop' : 'afs-sidecar';
+    const contentClass = adapter.native ? 'afs-window' : '';
+    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.1.1</span></h1><p>一个入口管理全局字体、字重、字号、颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header><div class="afs-chips">${[['anthropic','Anthropic 衬线'],['sans','系统无衬线'],['serif','中文宋体'],['kai','霞鹜文楷'],['mono','全等宽'],['native','原生字体'],['reset','恢复插件默认']].map(row => `<button class="afs-chip${row[0] === 'reset' ? ' afs-primary' : ''}" data-preset="${row[0]}">${row[1]}</button>`).join('')}</div>${previewHtml()}
+      <section class="afs-section"><h2>全局字体族</h2><p class="afs-intro">作用于 Antigravity 界面与对话；留空则保留客户端内置字体。</p>${familyRow('正文字体', '界面与普通文字', state.textFamily, 'textFamily')}${familyRow('代码字体', '行内代码、代码块和编辑器', state.codeFamily, 'codeFamily', true)}${familyRow('终端字体', '集成终端', state.terminalFamily, 'terminalFamily', true)}</section>
+      <section class="afs-section"><h2>字号、字重与行高</h2>${rangeRow('正文字号', 'AI 输出正文；0 = 跟随客户端', state.textSize, 10, 32, 'textSize')}${rangeRow('代码字号', '代码与代码块；0 = 跟随客户端', state.codeSize, 8, 24, 'codeSize')}${rangeRow('终端字号', '0 = 跟随客户端', state.terminalSize, 10, 28, 'terminalSize')}${rangeRow('界面缩放', '整体界面比例，100% = 原始大小', Math.round(state.uiScale * 100), 85, 130, 'uiScale', '%')}${weightRow('常规字重', 'base')}${weightRow('强调字重', 'strong')}${weightRow('标题字重', 'heading')}${rangeRow('正文行高', '倍数；0 = 跟随客户端', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.05)}</section>
+      <section class="afs-section"><h2>全局文字颜色</h2><p class="afs-intro">浅色与深色独立；留空跟随 Antigravity 主题。</p>${colorRows(state.colors, 'global')}</section>
+      <section class="afs-section"><h2>Markdown 字体</h2><p class="afs-intro">这些项目只影响 AI 输出的 Markdown，不改设置面板。</p>${familyRow('Markdown 正文字体', '留空 = 跟随全局正文字体', state.md.family, 'md.family')}${familyRow('Markdown 代码字体', '留空 = 跟随全局代码字体', state.md.codeFamily, 'md.codeFamily', true)}${familyRow('代码注释字体', '仅 //、/* */ 等注释 token；默认更纱黑体', state.md.commentFamily, 'md.commentFamily', true)}${familyRow('代码中文字体', '通过 unicode-range 只替换汉字，保留拉丁代码字体', state.md.cjkFamily, 'md.cjkFamily', true)}</section>
+      <section class="afs-section"><h2>Markdown 独立字号与行高</h2>${MD_SIZES.map(([key, label, min, max]) => rangeRow(label, '0 = 跟随全局或客户端', state.md.sizes[key] || 0, min, max, 'md.sizes.' + key)).join('')}${rangeRow('Markdown 正文行高', '覆盖全局正文行高', state.md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.05)}${rangeRow('Markdown 标题行高', '0 = 跟随客户端', state.md.headingLineHeight, 1, 2.4, 'md.headingLineHeight', '', 0.05)}${rangeRow('代码块行高', '0 = 跟随客户端', state.md.codeLineHeight, 1, 2.4, 'md.codeLineHeight', '', 0.05)}</section>
+      <section class="afs-section"><h2>Markdown 配色</h2><p class="afs-intro">标题、链接、列表、表格、引用、代码块与注释都可单独设置。</p>${colorRows(state.md.colors, 'md')}</section>
+      <section class="afs-section"><h2>高级</h2><div class="afs-actions"><button class="afs-small" data-export>导出配置 JSON</button><button class="afs-small" data-import>导入配置 JSON</button><input type="file" accept="application/json,.json" data-file hidden><button class="afs-small" data-copy-css>复制生成的 CSS</button></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px">查看生成的 CSS</summary><pre class="afs-css">${escapeHtml(buildCss(state))}</pre></details></section>
+    </main></div>`;
+    bind();
+    if (prevDetailsOpen) { const details = page.querySelector('details'); if (details) details.open = true; }
+    const nextWin = page.querySelector('.afs-window');
+    if (nextWin && (winScrollTop || winScrollLeft)) {
+      nextWin.scrollTop = winScrollTop;
+      nextWin.scrollLeft = winScrollLeft;
+    }
+    if (docScroller && docScrollTop) docScroller.scrollTop = docScrollTop;
+  }
+
+  function setPath(path, value) {
+    const next = clone(state);
+    const parts = path.split('.');
+    let cursor = next;
+    while (parts.length > 1) cursor = cursor[parts.shift()];
+    cursor[parts[0]] = value;
+    save(next);
+  }
+  function bind() {
+    page.querySelector('[data-close]')?.addEventListener('click', () => adapter.onClose?.());
+    page.querySelector('[data-refresh]')?.addEventListener('click', () => adapter.refresh?.());
+    page.querySelectorAll('[data-preset]').forEach(el => el.addEventListener('click', () => save(preset(el.dataset.preset))));
+    page.querySelectorAll('[data-family]').forEach(el => el.addEventListener('change', () => setPath(el.dataset.family, cleanFamily(el.value))));
+    page.querySelectorAll('[data-family-select]').forEach(el => el.addEventListener('change', () => setPath(el.dataset.familySelect, el.value)));
+    page.querySelectorAll('[data-range]').forEach(el => el.addEventListener('change', () => {
+      const path = el.dataset.range;
+      let value = Number(el.value);
+      if (path === 'uiScale') value /= 100;
+      else if (value > 0 && value < Number(el.dataset.min)) value = Number(el.dataset.min);
+      setPath(path, value);
+    }));
+    page.querySelectorAll('[data-reset-range]').forEach(el => el.addEventListener('click', () => setPath(el.dataset.resetRange, el.dataset.resetRange === 'uiScale' ? 1 : 0)));
+    page.querySelectorAll('[data-weight]').forEach(el => el.addEventListener('change', () => patch({ weights: { ...state.weights, [el.dataset.weight]: Number(el.value) } })));
+    const setColor = (spec, value) => {
+      const [scope, key, mode] = spec.split(':');
+      const next = clone(state);
+      const colors = scope === 'global' ? next.colors : next.md.colors;
+      colors[key] ||= {};
+      colors[key][mode] = value;
+      save(next);
+    };
+    page.querySelectorAll('[data-color]').forEach(el => el.addEventListener('change', () => setColor(el.dataset.color, el.value)));
+    page.querySelectorAll('[data-hex]').forEach(el => el.addEventListener('change', () => setColor(el.dataset.hex, el.value)));
+    page.querySelectorAll('[data-reset-color]').forEach(el => el.addEventListener('click', () => setColor(el.dataset.resetColor, '')));
+    page.querySelector('[data-export]')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'agy-font-studio-settings.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    const file = page.querySelector('[data-file]');
+    page.querySelector('[data-import]')?.addEventListener('click', () => file.click());
+    file?.addEventListener('change', async () => {
+      try { save(normalize(JSON.parse(await file.files[0].text()))); } catch { alert('配置文件格式无效'); }
+    });
+    page.querySelector('[data-copy-css]')?.addEventListener('click', async event => {
+      await navigator.clipboard.writeText(buildCss(state)); event.target.textContent = '已复制'; setTimeout(() => { event.target.textContent = '复制生成的 CSS'; }, 1200);
+    });
+  }
+  render();
+  return render;
+}

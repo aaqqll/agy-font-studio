@@ -1,0 +1,14 @@
+{
+  "name": "agy-font-studio",
+  "version": "0.1.1",
+  "private": true,
+  "type": "module",
+  "description": "Native Antigravity font and Markdown typography plugin",
+  "homepage": "https://github.com/aaqqll/agy-font-studio#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aaqqll/agy-font-studio.git"
+  },
+  "engines": { "node": ">=22.13" },
+  "scripts": { "test": "node test/smoke.mjs" }
+}
