@@ -71,4 +71,5 @@ ok('detectMdColorPreset recognizes claude, github, default, custom', detectMdCol
 ok('normalize preserves md.customColors', normalize({ md: { customColors: { heading: { dark: '#9f6c56' } } } }).md.customColors.heading.dark === '#9f6c56');
 ok('ui renders markdown color preset chips and custom button', uiSrc.includes('data-md-color-preset') && uiSrc.includes('自定义'));
 ok('ui clears loading placeholder before mounting', uiSrc.includes("root.textContent = ''"));
+ok('ui detects dark theme from CSS luminance and excludes pre code from inline code bg', uiSrc.includes('isDarkTheme') && uiSrc.includes('.afs-preview :not(pre)>code') && uiSrc.includes('.afs-preview pre code{padding:0;border-radius:0;background:transparent}'));
 console.log(`\nPASS: ${passed} checks`);

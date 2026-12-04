@@ -7,6 +7,7 @@ export function createFontStudioApp(root, adapter) {
     .afs-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;padding:24px}
     .afs-window{width:min(920px,100%);max-height:min(880px,100%);overflow:auto;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:16px;background:var(--card,#181818);color:var(--foreground,#eee);box-shadow:0 24px 80px rgba(0,0,0,.35)}
     .afs-sidecar{min-height:100vh;background:var(--background,#fafafa);color:var(--foreground,#1f2328);padding:22px}
+    @media(prefers-color-scheme:dark){.afs-sidecar{background:var(--background,#141413);color:var(--foreground,#f2efe9)}.afs-sidecar .afs-header{background:var(--background,#141413)}}
     .afs-sidecar .afs-content{max-width:880px;margin:auto}
     .afs-content{padding:22px}.afs-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px;position:sticky;top:0;z-index:3;background:var(--card,#181818);padding:4px 0 12px}
     .afs-sidecar .afs-header{background:var(--background,#fafafa)}
@@ -23,7 +24,7 @@ export function createFontStudioApp(root, adapter) {
     .afs-control input[type=range]{width:150px;accent-color:var(--primary,#6d5dfc)}.afs-value{min-width:48px;text-align:right;font-size:12px;color:var(--muted-foreground,#888)}
     .afs-color{display:grid;grid-template-columns:minmax(120px,1fr) 1fr 1fr;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--border,rgba(128,128,128,.2)) 55%,transparent)}
     .afs-color label{font-size:12px}.afs-color-control{display:flex;align-items:center;gap:6px}.afs-color-control input[type=color]{width:30px;height:28px;padding:1px;border:1px solid var(--border,#555);border-radius:6px;background:transparent}.afs-color-control input[type=text]{width:78px;border:1px solid var(--border,#555);border-radius:6px;background:var(--background,#111);color:inherit;padding:5px;font:11px ui-monospace,monospace}
-    .afs-preview{border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;padding:18px;margin:12px 0 20px;background:var(--background,rgba(128,128,128,.05));overflow:auto}.afs-preview h2{margin:0 0 8px}.afs-preview p{line-height:1.75}.afs-preview code{padding:2px 5px;border-radius:4px;background:var(--secondary,rgba(128,128,128,.12))}.afs-preview pre{padding:12px;border-radius:8px;overflow:auto;background:var(--secondary,rgba(128,128,128,.12))}.afs-preview blockquote{margin:10px 0;padding-left:12px;border-left:3px solid var(--border,#888)}
+    .afs-preview{border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;padding:18px;margin:12px 0 20px;background:var(--card,var(--background,rgba(128,128,128,.05)));overflow:auto}.afs-preview h2{margin:0 0 8px}.afs-preview p{line-height:1.75}.afs-preview :not(pre)>code{padding:2px 5px;border-radius:4px;background:var(--secondary,rgba(128,128,128,.12))}.afs-preview pre{padding:12px;border-radius:8px;overflow:auto;background:var(--secondary,rgba(128,128,128,.12))}.afs-preview pre code{padding:0;border-radius:0;background:transparent}.afs-preview blockquote{margin:10px 0;padding-left:12px;border-left:3px solid var(--border,#888)}
     .afs-actions{display:flex;gap:8px;flex-wrap:wrap}.afs-css{white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto;padding:12px;border-radius:8px;background:var(--secondary,rgba(128,128,128,.08));font:11px/1.55 ui-monospace,monospace}.afs-status{font-size:11px;color:var(--muted-foreground,#888);margin-left:8px}
     @media(max-width:650px){.afs-row{align-items:flex-start;flex-direction:column}.afs-control{max-width:100%;justify-content:flex-start}.afs-control input[type=text],.afs-control select{width:min(330px,80vw)}.afs-color{grid-template-columns:1fr}.afs-backdrop{padding:0}.afs-window{max-height:100%;height:100%;border-radius:0}.afs-content{padding:16px}}
   `;
@@ -74,12 +75,33 @@ export function createFontStudioApp(root, adapter) {
     return `<div class="afs-chips afs-color-presets">${presetButtons}${defaultBtn}${customBtn}</div>`;
   }
 
+  function parseRgb(str) {
+    const clean = String(str || '').trim();
+    const hex6 = /^#([0-9a-f]{6})$/i.exec(clean);
+    if (hex6) return [parseInt(hex6[1].slice(0, 2), 16), parseInt(hex6[1].slice(2, 4), 16), parseInt(hex6[1].slice(4, 6), 16)];
+    const hex3 = /^#([0-9a-f]{3})$/i.exec(clean);
+    if (hex3) return [parseInt(hex3[1][0] + hex3[1][0], 16), parseInt(hex3[1][1] + hex3[1][1], 16), parseInt(hex3[1][2] + hex3[1][2], 16)];
+    const rgbMatch = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?/i.exec(clean);
+    if (rgbMatch && (rgbMatch[4] === undefined || Number(rgbMatch[4]) > 0)) return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+    return null;
+  }
+  function isDarkTheme() {
+    if (document.body?.matches?.('.dark,.dark-theme,.theme-dark') || document.documentElement?.matches?.('.dark,.dark-theme,.theme-dark,[data-theme="dark"]')) return true;
+    const csRoot = globalThis.getComputedStyle?.(document.documentElement);
+    const rawBg = csRoot?.getPropertyValue('--background').trim() || csRoot?.getPropertyValue('--card').trim() || '';
+    const rgb = parseRgb(rawBg);
+    if (rgb) return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 128;
+    return Boolean(globalThis.matchMedia?.('(prefers-color-scheme: dark)')?.matches);
+  }
+  let lastDark = isDarkTheme();
+
   function previewHtml() {
     const md = state.md;
     const text = md.family || state.textFamily || 'system-ui,sans-serif';
     const code = md.codeFamily || state.codeFamily || 'ui-monospace,monospace';
     const size = key => md.sizes[key] || (key === 'base' ? state.textSize : key === 'codeBlock' ? state.codeSize : 0);
-    const isDark = Boolean(document.body?.matches?.('.dark,.dark-theme,.theme-dark') || globalThis.matchMedia?.('(prefers-color-scheme: dark)')?.matches);
+    const isDark = isDarkTheme();
+    lastDark = isDark;
     const color = (key, fallback = 'currentColor') => (isDark ? (md.colors[key]?.dark || md.colors[key]?.light) : (md.colors[key]?.light || md.colors[key]?.dark)) || fallback;
     return `<div class="afs-preview" style="font-family:${escapeHtml(text)};font-size:${size('base') || 14}px;line-height:${md.lineHeight || state.lineHeight || 1.7};color:${color('text')}"><h2 style="font-family:${escapeHtml(text)};font-size:${size('h2') || 19}px;font-weight:${state.weights.heading};color:${color('heading')}">Markdown 排版预览</h2><p>正文、<strong style="font-weight:${state.weights.strong};color:${color('strong')}">强调文字</strong>、<a href="#" onclick="return false" style="color:${color('link', '#6d5dfc')}">链接</a> 与 <code style="font-family:${escapeHtml(code)};font-size:${size('code') || 12}px;color:${color('inlineCode')};background:${color('inlineCodeBg', 'rgba(128,128,128,.12)')}">inlineCode()</code>。</p><blockquote style="border-left-color:${color('quote', '#888')}">引用文字与中文排版。</blockquote><pre style="font-family:${escapeHtml(code)};font-size:${size('codeBlock') || 12}px;line-height:${md.codeLineHeight || 1.55};background:${color('codeBlockBg', 'rgba(128,128,128,.1)')};color:${color('codeBlockText')}"><code>const 提示 = "中文"; <span style="font-family:${escapeHtml(md.commentFamily || code)};color:${color('comment', '#888')}">// 更纱黑体注释</span></code></pre></div>`;
   }
@@ -94,7 +116,7 @@ export function createFontStudioApp(root, adapter) {
     const prevDetailsOpen = Boolean(page.querySelector('details')?.open);
     page.className = adapter.native ? 'afs-backdrop' : 'afs-sidecar';
     const contentClass = adapter.native ? 'afs-window' : '';
-    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.1.2</span></h1><p>一个入口管理全局字体、字重、字号、颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header><div class="afs-chips">${[['anthropic','Anthropic 衬线'],['sans','系统无衬线'],['serif','中文宋体'],['kai','霞鹜文楷'],['mono','全等宽'],['native','原生字体'],['reset','恢复插件默认']].map(row => `<button class="afs-chip${row[0] === 'reset' ? ' afs-primary' : ''}" data-preset="${row[0]}">${row[1]}</button>`).join('')}</div>${previewHtml()}
+    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.1.3</span></h1><p>一个入口管理全局字体、字重、字号、颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header><div class="afs-chips">${[['anthropic','Anthropic 衬线'],['sans','系统无衬线'],['serif','中文宋体'],['kai','霞鹜文楷'],['mono','全等宽'],['native','原生字体'],['reset','恢复插件默认']].map(row => `<button class="afs-chip${row[0] === 'reset' ? ' afs-primary' : ''}" data-preset="${row[0]}">${row[1]}</button>`).join('')}</div>${previewHtml()}
       <section class="afs-section"><h2>全局字体族</h2><p class="afs-intro">作用于 Antigravity 界面与对话；留空则保留客户端内置字体。</p>${familyRow('正文字体', '界面与普通文字', state.textFamily, 'textFamily')}${familyRow('代码字体', '行内代码、代码块和编辑器', state.codeFamily, 'codeFamily', true)}${familyRow('终端字体', '集成终端', state.terminalFamily, 'terminalFamily', true)}</section>
       <section class="afs-section"><h2>字号、字重与行高</h2>${rangeRow('正文字号', 'AI 输出正文；0 = 跟随客户端', state.textSize, 10, 32, 'textSize')}${rangeRow('代码字号', '代码与代码块；0 = 跟随客户端', state.codeSize, 8, 24, 'codeSize')}${rangeRow('终端字号', '0 = 跟随客户端', state.terminalSize, 10, 28, 'terminalSize')}${rangeRow('界面缩放', '整体界面比例，100% = 原始大小', Math.round(state.uiScale * 100), 85, 130, 'uiScale', '%')}${weightRow('常规字重', 'base')}${weightRow('强调字重', 'strong')}${weightRow('标题字重', 'heading')}${rangeRow('正文行高', '倍数；0 = 跟随客户端', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.05)}</section>
       <section class="afs-section"><h2>全局文字颜色</h2><p class="afs-intro">浅色与深色独立；留空跟随 Antigravity 主题。</p>${colorRows(state.colors, 'global')}</section>
@@ -180,5 +202,13 @@ export function createFontStudioApp(root, adapter) {
     });
   }
   render();
+  if (typeof MutationObserver === 'function') {
+    const syncTheme = () => { const nextDark = isDarkTheme(); if (nextDark !== lastDark) render(); };
+    const themeObs = new MutationObserver(syncTheme);
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+    globalThis.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change', syncTheme);
+    globalThis.addEventListener?.('message', event => { if (event.data?.type === 'theme-change') setTimeout(syncTheme, 0); });
+  }
   return render;
 }
