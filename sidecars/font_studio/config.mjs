@@ -36,7 +36,8 @@ export const DEFAULTS = {
     lineHeight: 0,
     headingLineHeight: 0,
     codeLineHeight: 0,
-    colors: {}
+    colors: {},
+    customColors: {}
   }
 };
 
@@ -65,6 +66,174 @@ export const COLOR_FIELDS = [
   ['codeBlockBg', '代码块底色'], ['codeBlockText', '代码块文字'], ['comment', '代码注释'],
   ['tableBorder', '表格边线'], ['quote', '引用边线'], ['rule', '分隔线']
 ];
+
+const MD_COLOR_KEYS = COLOR_FIELDS.map(row => row[0]);
+const pair = (light, dark) => ({ light, dark });
+
+export const MD_COLOR_PRESETS = [
+  {
+    id: 'claude',
+    label: 'Claude 暖陶土',
+    swatches: ['#d97757', '#eae6df'],
+    colors: {
+      text: pair('#1f1e1d', '#eae6df'),
+      secondary: pair('#6b6860', '#a39e93'),
+      heading: pair('#9a4326', '#e8a88a'),
+      strong: pair('#141413', '#faf6ee'),
+      link: pair('#b85332', '#d97757'),
+      marker: pair('#c96442', '#d97757'),
+      inlineCode: pair('#b54d2b', '#e89b7b'),
+      inlineCodeBg: pair('#f0ece4', '#2b2926'),
+      codeBlockBg: pair('#f4f1ea', '#1e1d1b'),
+      codeBlockText: pair('#2b2a27', '#e5e0d8'),
+      comment: pair('#6e695f', '#8c867a'),
+      tableBorder: pair('#dfdad0', '#383530'),
+      quote: pair('#c96442', '#c97a5c'),
+      rule: pair('#e3ded4', '#35322d')
+    }
+  },
+  {
+    id: 'github',
+    label: 'GitHub 文档',
+    swatches: ['#4493f8', '#e6edf3'],
+    colors: {
+      text: pair('#1f2328', '#e6edf3'),
+      secondary: pair('#656d76', '#8d96a0'),
+      heading: pair('#1f2328', '#f0f6fc'),
+      strong: pair('#1f2328', '#ffffff'),
+      link: pair('#0969da', '#4493f8'),
+      marker: pair('#656d76', '#8d96a0'),
+      inlineCode: pair('#1f2328', '#e6edf3'),
+      inlineCodeBg: pair('#eff1f3', '#262c36'),
+      codeBlockBg: pair('#f6f8fa', '#161b22'),
+      codeBlockText: pair('#1f2328', '#e6edf3'),
+      comment: pair('#6e7781', '#8b949e'),
+      tableBorder: pair('#d0d7de', '#30363d'),
+      quote: pair('#d0d7de', '#3d444d'),
+      rule: pair('#d8dee4', '#30363d')
+    }
+  },
+  {
+    id: 'notion',
+    label: 'Notion 笔记',
+    swatches: ['#529cca', '#ff7369'],
+    colors: {
+      text: pair('#37352f', '#e3e2e0'),
+      secondary: pair('#787774', '#9b9a97'),
+      heading: pair('#2f2d28', '#f4f3f1'),
+      strong: pair('#191919', '#ffffff'),
+      link: pair('#2383e2', '#529cca'),
+      marker: pair('#787774', '#9b9a97'),
+      inlineCode: pair('#eb5757', '#ff7369'),
+      inlineCodeBg: pair('#f1f1ef', '#2f2f2f'),
+      codeBlockBg: pair('#f7f6f3', '#202020'),
+      codeBlockText: pair('#37352f', '#d8d7d5'),
+      comment: pair('#9b9a97', '#7f7f7c'),
+      tableBorder: pair('#e9e9e7', '#373737'),
+      quote: pair('#37352f', '#7f7f7c'),
+      rule: pair('#e9e9e7', '#373737')
+    }
+  },
+  {
+    id: 'catppuccin',
+    label: 'Catppuccin',
+    swatches: ['#cba6f7', '#89b4fa'],
+    colors: {
+      text: pair('#4c4f69', '#cdd6f4'),
+      secondary: pair('#6c6f85', '#a6adc8'),
+      heading: pair('#8839ef', '#cba6f7'),
+      strong: pair('#d20f39', '#f38ba8'),
+      link: pair('#1e66f5', '#89b4fa'),
+      marker: pair('#fe640b', '#fab387'),
+      inlineCode: pair('#df8e1d', '#f9e2af'),
+      inlineCodeBg: pair('#e6e9ef', '#313244'),
+      codeBlockBg: pair('#eff1f5', '#1e1e2e'),
+      codeBlockText: pair('#4c4f69', '#cdd6f4'),
+      comment: pair('#8c8fa1', '#7f849c'),
+      tableBorder: pair('#ccd0da', '#45475a'),
+      quote: pair('#8839ef', '#cba6f7'),
+      rule: pair('#bcc0cc', '#45475a')
+    }
+  },
+  {
+    id: 'tokyoNight',
+    label: 'Tokyo Night',
+    swatches: ['#7aa2f7', '#bb9af7'],
+    colors: {
+      text: pair('#343b58', '#c0caf5'),
+      secondary: pair('#6172b0', '#9aa5ce'),
+      heading: pair('#2e7de9', '#7aa2f7'),
+      strong: pair('#9854f1', '#bb9af7'),
+      link: pair('#007197', '#7dcfff'),
+      marker: pair('#b15c00', '#ff9e64'),
+      inlineCode: pair('#587539', '#9ece6a'),
+      inlineCodeBg: pair('#d5d6db', '#24283b'),
+      codeBlockBg: pair('#e1e2e7', '#1a1b26'),
+      codeBlockText: pair('#343b58', '#c0caf5'),
+      comment: pair('#848cb5', '#565f89'),
+      tableBorder: pair('#c4c8da', '#2f3549'),
+      quote: pair('#2e7de9', '#7aa2f7'),
+      rule: pair('#c4c8da', '#2f3549')
+    }
+  },
+  {
+    id: 'nord',
+    label: 'Nord 极光',
+    swatches: ['#88c0d0', '#81a1c1'],
+    colors: {
+      text: pair('#2e3440', '#d8dee9'),
+      secondary: pair('#4c566a', '#a5b1c2'),
+      heading: pair('#5e81ac', '#88c0d0'),
+      strong: pair('#2e3440', '#eceff4'),
+      link: pair('#5e81ac', '#81a1c1'),
+      marker: pair('#88c0d0', '#8fbcbb'),
+      inlineCode: pair('#bf616a', '#ebcb8b'),
+      inlineCodeBg: pair('#e5e9f0', '#3b4252'),
+      codeBlockBg: pair('#eceff4', '#2e3440'),
+      codeBlockText: pair('#2e3440', '#e5e9f0'),
+      comment: pair('#7b88a1', '#616e88'),
+      tableBorder: pair('#d8dee9', '#434c5e'),
+      quote: pair('#5e81ac', '#88c0d0'),
+      rule: pair('#d8dee9', '#434c5e')
+    }
+  },
+  {
+    id: 'gruvbox',
+    label: 'Gruvbox 复古',
+    swatches: ['#fe8019', '#fabd2f'],
+    colors: {
+      text: pair('#3c3836', '#ebdbb2'),
+      secondary: pair('#665c54', '#bdae93'),
+      heading: pair('#af3a03', '#fe8019'),
+      strong: pair('#9d0006', '#fabd2f'),
+      link: pair('#076678', '#83a598'),
+      marker: pair('#79740e', '#b8bb26'),
+      inlineCode: pair('#8f3f71', '#d3869b'),
+      inlineCodeBg: pair('#ebdbb2', '#3c3836'),
+      codeBlockBg: pair('#f2e5bc', '#282828'),
+      codeBlockText: pair('#3c3836', '#ebdbb2'),
+      comment: pair('#7c6f64', '#928374'),
+      tableBorder: pair('#d5c4a1', '#504945'),
+      quote: pair('#b57614', '#d79921'),
+      rule: pair('#d5c4a1', '#504945')
+    }
+  }
+];
+
+export function mdColorPreset(id) {
+  const found = MD_COLOR_PRESETS.find(item => item.id === id);
+  return found ? normalizeColors(found.colors, MD_COLOR_KEYS) : {};
+}
+
+export function detectMdColorPreset(colors) {
+  const current = normalizeColors(colors, MD_COLOR_KEYS);
+  if (!Object.keys(current).length) return 'default';
+  const currentJson = JSON.stringify(current);
+  for (const item of MD_COLOR_PRESETS) {
+    if (JSON.stringify(normalizeColors(item.colors, MD_COLOR_KEYS)) === currentJson) return item.id;
+  }
+  return 'custom';
+}
 
 const CJK_RANGE = 'U+2E80-2EFF,U+3000-303F,U+3040-30FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF,U+20000-2FFFF';
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -128,7 +297,8 @@ export function normalize(raw) {
     const size = integer(sizes[suffix], 0, max, 0);
     if (size >= min) out.md.sizes[suffix] = size;
   }
-  out.md.colors = normalizeColors(md.colors, COLOR_FIELDS.map(row => row[0]));
+  out.md.colors = normalizeColors(md.colors, MD_COLOR_KEYS);
+  out.md.customColors = normalizeColors(md.customColors, MD_COLOR_KEYS);
   return out;
 }
 

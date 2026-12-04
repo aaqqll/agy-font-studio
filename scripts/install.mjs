@@ -24,9 +24,23 @@ cpSync(source, stage, {
 });
 if (existsSync(target) && JSON.parse(readFileSync(join(target, 'plugin.json'), 'utf8')).name !== 'agy-font-studio') throw new Error('目标目录属于其他插件');
 const backup = join(data, 'backups', randomUUID());
-if (existsSync(target)) { mkdirSync(dirname(backup), { recursive: true }); renameSync(target, backup); }
-mkdirSync(dirname(target), { recursive: true });
-renameSync(stage, target);
+let inPlace = false;
+if (existsSync(target)) {
+  mkdirSync(dirname(backup), { recursive: true });
+  try {
+    renameSync(target, backup);
+  } catch (error) {
+    if (error?.code !== 'EPERM' && error?.code !== 'EBUSY') throw error;
+    cpSync(target, backup, { recursive: true });
+    cpSync(stage, target, { recursive: true, force: true });
+    rmSync(stage, { recursive: true, force: true });
+    inPlace = true;
+  }
+}
+if (!inPlace) {
+  mkdirSync(dirname(target), { recursive: true });
+  renameSync(stage, target);
+}
 writeFileSync(join(target, '.agy-install.json'), JSON.stringify({ name: manifest.name, version: manifest.version, source, installedAt: new Date().toISOString() }, null, 2) + '\n');
 const configPath = join(root, 'config', 'config.json');
 let config = {};

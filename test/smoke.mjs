@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { buildCss, cleanFamily, DEFAULTS, normalize, preset, STACK } from '../sidecars/font_studio/config.mjs';
+import { buildCss, cleanFamily, DEFAULTS, detectMdColorPreset, MD_COLOR_PRESETS, mdColorPreset, normalize, preset, STACK } from '../sidecars/font_studio/config.mjs';
 import { isHubTarget, devToolsPortFile } from '../sidecars/font_studio/cdp.mjs';
 import { createSettingsStore, runtimeSource, startSidecar } from '../sidecars/font_studio/main.mjs';
 
@@ -66,4 +66,9 @@ await app.close();
 ok('runtime includes rev and settingsKey no-op guard', source.includes('RUNTIME_REV') && source.includes('settingsKey(incoming) !== settingsKey(state)'));
 const uiSrc = readFileSync(new URL('../sidecars/font_studio/ui.js', import.meta.url), 'utf8');
 ok('ui render preserves window scrollTop', uiSrc.includes('winScrollTop') && uiSrc.includes('nextWin.scrollTop = winScrollTop'));
+ok('markdown color presets include claude and github', MD_COLOR_PRESETS.some(p => p.id === 'claude') && MD_COLOR_PRESETS.some(p => p.id === 'github') && MD_COLOR_PRESETS.length >= 6);
+ok('detectMdColorPreset recognizes claude, github, default, custom', detectMdColorPreset(mdColorPreset('claude')) === 'claude' && detectMdColorPreset(mdColorPreset('github')) === 'github' && detectMdColorPreset({}) === 'default' && detectMdColorPreset({ heading: { dark: '#123456' } }) === 'custom');
+ok('normalize preserves md.customColors', normalize({ md: { customColors: { heading: { dark: '#9f6c56' } } } }).md.customColors.heading.dark === '#9f6c56');
+ok('ui renders markdown color preset chips and custom button', uiSrc.includes('data-md-color-preset') && uiSrc.includes('自定义'));
+ok('ui clears loading placeholder before mounting', uiSrc.includes("root.textContent = ''"));
 console.log(`\nPASS: ${passed} checks`);
