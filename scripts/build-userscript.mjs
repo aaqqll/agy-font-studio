@@ -1,0 +1,219 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const EXT_DIR = join(ROOT, 'gemini-web-extension');
+const OUT_FILE = join(ROOT, 'userscript', 'gemini-font-studio.user.js');
+
+const manifest = JSON.parse(readFileSync(join(EXT_DIR, 'manifest.json'), 'utf8'));
+const configSrc = readFileSync(join(EXT_DIR, 'src', 'config.js'), 'utf8');
+const panelCss = readFileSync(join(EXT_DIR, 'src', 'panel.css'), 'utf8');
+const panelJs = readFileSync(join(EXT_DIR, 'src', 'panel.js'), 'utf8');
+
+const RAW_URL = 'https://raw.githubusercontent.com/aaqqll/agy-font-studio/main/userscript/gemini-font-studio.user.js';
+
+const output = `// ==UserScript==
+// @name         Gemini 字体与排版 · AGY Font Studio
+// @namespace    https://github.com/aaqqll/agy-font-studio
+// @version      ${manifest.version}
+// @description  纯本地 Gemini Web 字体、Markdown 15 项浅深色配色（含 Claude / GitHub / Notion / Catppuccin / Tokyo Night / Nord / Gruvbox 预设与自定义备份）与宽屏排版美化，支持从 GitHub 云端自动更新
+// @author       aaqqll
+// @homepageURL  https://github.com/aaqqll/agy-font-studio
+// @supportURL   https://github.com/aaqqll/agy-font-studio/issues
+// @updateURL    ${RAW_URL}
+// @downloadURL  ${RAW_URL}
+// @match        https://gemini.google.com/*
+// @run-at       document-start
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_registerMenuCommand
+// ==/UserScript==
+
+/* Auto-generated from gemini-web-extension/src/{config.js,panel.css,panel.js} via scripts/build-userscript.mjs */
+(function () {
+  'use strict';
+
+  if (window !== window.top) return;
+  if (globalThis.__gfsUserscriptLoaded) return;
+  globalThis.__gfsUserscriptLoaded = true;
+
+  // --- Embedded config.js ---
+${configSrc.trim()}
+
+  const cfg = globalThis.GeminiFontStudio;
+  if (!cfg) return;
+
+  const STYLE_ID = 'gemini-font-studio-style';
+  const PANEL_CSS = ${JSON.stringify(panelCss)};
+  const listeners = new Set();
+  let currentCss = '';
+
+  function readStored() {
+    try {
+      if (typeof GM_getValue === 'function') {
+        const gmVal = GM_getValue(cfg.STORAGE_KEY, null);
+        if (gmVal) return typeof gmVal === 'string' ? JSON.parse(gmVal) : gmVal;
+      }
+    } catch {}
+    try {
+      const local = localStorage.getItem(cfg.STORAGE_KEY);
+      if (local) return JSON.parse(local);
+    } catch {}
+    return null;
+  }
+
+  function writeStored(value) {
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(cfg.STORAGE_KEY, value);
+    } catch {}
+    try {
+      localStorage.setItem(cfg.STORAGE_KEY, JSON.stringify(value));
+    } catch {}
+  }
+
+  function ensureStyle() {
+    let el = document.getElementById(STYLE_ID);
+    const parent = document.head || document.documentElement;
+    if (!parent) return;
+    if (!el) {
+      el = document.createElement('style');
+      el.id = STYLE_ID;
+      parent.appendChild(el);
+    } else if (document.head && el.parentNode !== document.head) {
+      document.head.appendChild(el);
+    }
+    if (el.textContent !== currentCss) el.textContent = currentCss;
+  }
+
+  function applySettings(raw) {
+    currentCss = cfg.buildCss(raw || cfg.DEFAULTS);
+    ensureStyle();
+  }
+
+  applySettings(readStored() || cfg.DEFAULTS);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureStyle, { once: true });
+  }
+
+  let drawerOpen = false;
+  let drawerMounted = false;
+  let hostEl = null;
+
+  function mountDrawerUi(shadow, appRoot, scrollBox) {
+    const styleEl = document.createElement('style');
+    styleEl.textContent = PANEL_CSS + \`
+      .gfs-drawer-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--surface-2);font-size:11.5px;color:var(--muted)}
+      .gfs-drawer-close{border:1px solid var(--border);background:var(--surface);color:var(--fg);border-radius:6px;padding:3px 9px;cursor:pointer;font-size:12px}
+    \`;
+    shadow.appendChild(styleEl);
+
+    globalThis.__GFS_HOST__ = {
+      root: appRoot,
+      toastRoot: shadow,
+      getStorage: cb => cb(readStored()),
+      setStorage: val => {
+        writeStored(val);
+        applySettings(val);
+        for (const fn of listeners) { try { fn(val); } catch {} }
+      },
+      onStorageChange: cb => { listeners.add(cb); },
+      getScroll: () => scrollBox.scrollTop,
+      setScroll: y => { scrollBox.scrollTop = y; }
+    };
+
+    // --- Embedded panel.js ---
+${panelJs.trim()}
+  }
+
+  function toggleDrawer(forceOpen) {
+    if (!hostEl) return;
+    drawerOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawerOpen;
+    hostEl.style.display = drawerOpen ? 'block' : 'none';
+    if (drawerOpen && !drawerMounted) {
+      drawerMounted = true;
+      const shadow = hostEl.shadowRoot;
+      const scrollBox = shadow.getElementById('gfs-drawer-scroll');
+      const appRoot = shadow.getElementById('gfs-drawer-app');
+      mountDrawerUi(shadow, appRoot, scrollBox);
+    }
+  }
+
+  function mountControls() {
+    if (!document.body || document.getElementById('gfs-userscript-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'gfs-userscript-btn';
+    btn.textContent = 'Aa 排版';
+    btn.title = 'Gemini 字体与排版 · AGY Font Studio (v${manifest.version})';
+    btn.style.cssText = 'position:fixed;right:18px;bottom:84px;z-index:2147483645;border:1px solid rgba(128,128,128,.35);border-radius:999px;padding:7px 13px;background:#1e1f22;color:#f2efe9;box-shadow:0 8px 24px rgba(0,0,0,.28);font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;opacity:.76;transition:opacity .15s,transform .15s;';
+    btn.addEventListener('mouseenter', () => { btn.style.opacity = '1'; btn.style.transform = 'translateY(-1px)'; });
+    btn.addEventListener('mouseleave', () => { btn.style.opacity = '.76'; btn.style.transform = ''; });
+    btn.addEventListener('click', () => toggleDrawer());
+    document.documentElement.appendChild(btn);
+
+    hostEl = document.createElement('div');
+    hostEl.id = 'gfs-userscript-host';
+    hostEl.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:none;';
+    const shadow = hostEl.attachShadow({ mode: 'open' });
+
+    const backdrop = document.createElement('div');
+    backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.38);display:flex;justify-content:flex-end;';
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) toggleDrawer(false); });
+
+    const drawer = document.createElement('div');
+    drawer.style.cssText = 'width:min(460px,95vw);height:100vh;background:var(--bg,#121417);color:var(--fg,#e7eaf0);box-shadow:-12px 0 40px rgba(0,0,0,.35);display:flex;flex-direction:column;';
+
+    const bar = document.createElement('div');
+    bar.className = 'gfs-drawer-bar';
+    bar.innerHTML = '<span>Gemini 字体与排版 · v${manifest.version}（GitHub 云端版）</span>';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'gfs-drawer-close';
+    closeBtn.textContent = '关闭 ×';
+    closeBtn.addEventListener('click', () => toggleDrawer(false));
+    bar.appendChild(closeBtn);
+
+    const scrollBox = document.createElement('div');
+    scrollBox.id = 'gfs-drawer-scroll';
+    scrollBox.style.cssText = 'flex:1;overflow:auto;';
+    const appRoot = document.createElement('div');
+    appRoot.id = 'gfs-drawer-app';
+    scrollBox.appendChild(appRoot);
+
+    drawer.appendChild(bar);
+    drawer.appendChild(scrollBox);
+    backdrop.appendChild(drawer);
+    shadow.appendChild(backdrop);
+    document.documentElement.appendChild(hostEl);
+  }
+
+  if (typeof GM_registerMenuCommand === 'function') {
+    try { GM_registerMenuCommand('打开 Gemini 字体与排版面板', () => toggleDrawer(true)); } catch {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountControls, { once: true });
+  } else {
+    mountControls();
+  }
+})();
+`;
+
+// Syntax-verify generated userscript
+new Function(output);
+
+const checkOnly = process.argv.includes('--check');
+if (checkOnly) {
+  const existing = readFileSync(OUT_FILE, 'utf8');
+  if (existing !== output) {
+    console.error('userscript/gemini-font-studio.user.js is out of date. Run: node scripts/build-userscript.mjs');
+    process.exit(1);
+  }
+  console.log(`OK: userscript/gemini-font-studio.user.js matches source (v${manifest.version}, ${output.length} chars)`);
+} else {
+  mkdirSync(dirname(OUT_FILE), { recursive: true });
+  writeFileSync(OUT_FILE, output, 'utf8');
+  console.log(`Built ${OUT_FILE} (v${manifest.version}, ${output.length} chars)`);
+}

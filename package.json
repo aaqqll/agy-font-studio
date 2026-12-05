@@ -1,14 +1,18 @@
 {
   "name": "agy-font-studio",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Native Antigravity font and Markdown typography plugin",
+  "description": "Native Antigravity font & Markdown typography plugin + Gemini Web Chrome extension & Userscript",
   "homepage": "https://github.com/aaqqll/agy-font-studio#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/aaqqll/agy-font-studio.git"
   },
   "engines": { "node": ">=22.13" },
-  "scripts": { "test": "node test/smoke.mjs" }
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "test:web": "node gemini-web-extension/test/smoke.mjs",
+    "build:userscript": "node scripts/build-userscript.mjs"
+  }
 }

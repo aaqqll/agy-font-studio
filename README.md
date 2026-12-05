@@ -1,6 +1,11 @@
-# AGY Font Studio · 字体与排版
+# AGY Font Studio · 字体与排版（Antigravity + Gemini Web）
 
-这是 **Google Antigravity（agy）原生插件**，不是 DSH bundle，也不是浏览器扩展。它把原 DSH「字体与排版」插件的全局字体与 Markdown 独立排版移植到 Antigravity。
+本仓库同时提供两个互补版本，配置 JSON 双向互通：
+
+1. **Google Antigravity（agy）原生插件**（仓库根目录）：零依赖，不修改 `app.asar`，右侧辅助面板「字体与排版」+ 右下角「Aa 字体」。
+2. **Gemini Web 端美化**（`https://gemini.google.com/*`）：
+   - **油猴脚本云端自动更新版**（`userscript/gemini-font-studio.user.js`）：支持 Tampermonkey / Violentmonkey **一键直装与 GitHub 云端自动更新**，无需每次手动上传到 Chrome。
+   - **Chrome 原生侧边栏扩展**（`gemini-web-extension/`）：纯本地 MV3、零联网、零风控，支持原生 Chrome Side Panel。
 
 ## 功能
 
@@ -72,6 +77,22 @@ sh ./install.sh
 - `ui.js`：sidecar 与原生面板共用的零依赖 UI。
 
 不修改 `app.asar`，不覆盖其他插件设置。HTTP 仅监听 `127.0.0.1`，API 使用 Antigravity 注入的 sidecar token。
+
+## Gemini Web 端安装（Chrome / Edge）
+
+### 方式 A：油猴脚本一键安装 + GitHub 云端自动更新（推荐）
+
+由于 Chrome Manifest V3 限制扩展直接执行远程 JS 且普通 Chrome 不允许非商店扩展静默云端热更新，若希望**云端推送后浏览器自动更新、无需每次手动重新上传**，推荐使用仓库内置的油猴脚本版（与 Chrome 扩展同源构建，内置右侧抽屉面板、7 款 Markdown 配色预设、宽屏布局与 JSON 导入导出）：
+
+1. 在 Chrome / Edge 安装 [Tampermonkey](https://www.tampermonkey.net/) 或 [Violentmonkey](https://violentmonkey.github.io/)。
+2. 点击直装链接：[安装 gemini-font-studio.user.js](https://raw.githubusercontent.com/aaqqll/agy-font-studio/main/userscript/gemini-font-studio.user.js) 。
+3. 打开 [https://gemini.google.com](https://gemini.google.com)，点击右下角 **「Aa 排版」** 按钮（或扩展菜单）即可呼出设置面板；后续仓库更新版本号后会自动从 GitHub 拉取更新。
+
+### 方式 B：Chrome 原生侧边栏扩展（`gemini-web-extension/`，纯本地零联网）
+
+1. 从 [GitHub Releases](https://github.com/aaqqll/agy-font-studio/releases) 下载 `gemini-font-studio-chrome-*.zip` 解压（或直接 `git clone https://github.com/aaqqll/agy-font-studio.git`）。
+2. 打开 `chrome://extensions/` → 开启 **开发者模式** → **加载已解压的扩展程序** → 选择 `gemini-web-extension` 目录。
+3. 后续通过 `git clone` 方式拉取更新时，只需执行 `git pull`（或运行 `gemini-web-extension/update-from-github.ps1`）并在 `chrome://extensions/` 点一下刷新按钮即可，无需重新上传 ZIP。
 
 ## 验证与卸载
 

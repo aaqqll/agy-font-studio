@@ -1,0 +1,54 @@
+name: CI & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Antigravity plugin smoke tests
+        run: node test/smoke.mjs
+
+      - name: Run Gemini Web Chrome extension smoke tests
+        run: node gemini-web-extension/test/smoke.mjs
+
+      - name: Verify Userscript bundle is up to date
+        run: node scripts/build-userscript.mjs --check
+
+      - name: Package release ZIPs on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p dist
+          AGY_VER=$(node -p "require('./plugin.json').version")
+          EXT_VER=$(node -p "require('./gemini-web-extension/manifest.json').version")
+          zip -r "dist/agy-font-studio-${AGY_VER}.zip" \
+            plugin.json package.json README.md AGY_PROMPT.md \
+            install.ps1 install.sh uninstall.ps1 uninstall.sh \
+            assets docs scripts sidecars skills test \
+            -x 'scripts/build-userscript.mjs'
+          (cd gemini-web-extension && zip -r "../dist/gemini-font-studio-chrome-${EXT_VER}.zip" \
+            manifest.json background.js README.md update-from-github.ps1 assets src test)
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Attach assets to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS.txt

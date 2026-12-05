@@ -20,7 +20,7 @@ const stage = join(data, 'staging', randomUUID());
 mkdirSync(dirname(stage), { recursive: true });
 cpSync(source, stage, {
   recursive: true,
-  filter: path => !/(^|[\\/])(?:\.git|release|node_modules|staging)(?:[\\/]|$)/.test(relative(source, path))
+  filter: path => !/(^|[\\/])(?:\.git|\.github|release|node_modules|staging|gemini-web-extension|userscript)(?:[\\/]|$)/.test(relative(source, path))
 });
 if (existsSync(target) && JSON.parse(readFileSync(join(target, 'plugin.json'), 'utf8')).name !== 'agy-font-studio') throw new Error('目标目录属于其他插件');
 const backup = join(data, 'backups', randomUUID());
