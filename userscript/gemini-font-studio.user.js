@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini 字体与排版 · AGY Font Studio
 // @namespace    https://github.com/aaqqll/agy-font-studio
-// @version      1.2.0
+// @version      1.2.1
 // @description  纯本地 Gemini Web 字体、Markdown 15 项浅深色配色（含 Claude / GitHub / Notion / Catppuccin / Tokyo Night / Nord / Gruvbox 预设与自定义备份）与宽屏排版美化，支持从 GitHub 云端自动更新
 // @author       aaqqll
 // @homepageURL  https://github.com/aaqqll/agy-font-studio
@@ -9,6 +9,7 @@
 // @updateURL    https://raw.githubusercontent.com/aaqqll/agy-font-studio/main/userscript/gemini-font-studio.user.js
 // @downloadURL  https://raw.githubusercontent.com/aaqqll/agy-font-studio/main/userscript/gemini-font-studio.user.js
 // @match        https://gemini.google.com/*
+// @match        https://business.gemini.google/*
 // @run-at       document-start
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -1019,13 +1020,78 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-  const cfg = globalThis.GeminiFontStudio;
+  const cfg = globalThis.GeminiFontStudio || window.GeminiFontStudio;
   if (!cfg) return;
 
   const STYLE_ID = 'gemini-font-studio-style';
   const PANEL_CSS = ":root, :host {\n  color-scheme: light dark;\n  --bg: #f6f7f9;\n  --surface: #ffffff;\n  --surface-2: #eef0f4;\n  --fg: #181a1f;\n  --muted: #5d6472;\n  --border: rgba(24, 26, 31, 0.12);\n  --accent: #4c6ef5;\n  --accent-fg: #ffffff;\n  --sage: #3f8a4b;\n  --radius: 12px;\n}\n\n@media (prefers-color-scheme: dark) {\n  :root, :host {\n    --bg: #121417;\n    --surface: #1a1d22;\n    --surface-2: #242830;\n    --fg: #e7eaf0;\n    --muted: #96a0b0;\n    --border: rgba(255, 255, 255, 0.11);\n    --accent: #7aab69;\n    --accent-fg: #0e140d;\n    --sage: #7aab69;\n  }\n}\n\n* {\n  box-sizing: border-box;\n}\n\nhtml, body {\n  margin: 0;\n  padding: 0;\n  background: var(--bg);\n  color: var(--fg);\n  font: 13px/1.55 system-ui, -apple-system, 'Segoe UI', 'Sarasa Gothic SC', 'Microsoft YaHei', sans-serif;\n  -webkit-font-smoothing: antialiased;\n}\n\nbutton, input, select, textarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\n.gfs-shell {\n  max-width: 900px;\n  margin: 0 auto;\n  padding: 0 14px 36px;\n}\n\n/* Sticky Top Bar */\n.gfs-topbar {\n  position: sticky;\n  top: 0;\n  z-index: 20;\n  background: color-mix(in srgb, var(--bg) 92%, transparent);\n  backdrop-filter: blur(10px);\n  padding: 12px 0 10px;\n  border-bottom: 1px solid var(--border);\n  margin-bottom: 12px;\n}\n\n.gfs-head-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n}\n\n.gfs-brand {\n  min-width: 0;\n}\n\n.gfs-brand h1 {\n  margin: 0;\n  font-size: 16px;\n  font-weight: 700;\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.gfs-badge {\n  font-size: 10px;\n  font-weight: 600;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--sage) 18%, transparent);\n  color: var(--sage);\n  border: 1px solid color-mix(in srgb, var(--sage) 32%, transparent);\n}\n\n.gfs-subtitle {\n  margin: 2px 0 0;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n/* Toggle Switch */\n.gfs-switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  font-size: 12px;\n  font-weight: 600;\n  white-space: nowrap;\n  user-select: none;\n  cursor: pointer;\n}\n\n.gfs-switch input {\n  appearance: none;\n  width: 38px;\n  height: 22px;\n  border-radius: 999px;\n  background: var(--surface-2);\n  border: 1px solid var(--border);\n  position: relative;\n  transition: background 0.18s;\n  cursor: pointer;\n  margin: 0;\n}\n\n.gfs-switch input::after {\n  content: '';\n  position: absolute;\n  top: 2px;\n  left: 2px;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  background: var(--muted);\n  transition: transform 0.18s, background 0.18s;\n}\n\n.gfs-switch input:checked {\n  background: var(--accent);\n  border-color: transparent;\n}\n\n.gfs-switch input:checked::after {\n  transform: translateX(16px);\n  background: var(--accent-fg);\n}\n\n/* Tabs */\n.gfs-tabs {\n  display: flex;\n  gap: 6px;\n  margin-top: 10px;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n\n.gfs-tabs::-webkit-scrollbar {\n  display: none;\n}\n\n.gfs-tab {\n  border: 1px solid var(--border);\n  background: var(--surface);\n  border-radius: 999px;\n  padding: 4px 11px;\n  font-size: 11.5px;\n  white-space: nowrap;\n  transition: background 0.15s, border-color 0.15s;\n}\n\n.gfs-tab.active {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n/* Presets */\n.gfs-presets,\n.gfs-width-pills {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin-bottom: 12px;\n}\n\n.gfs-width-pills {\n  margin-bottom: 8px;\n}\n\n.gfs-btn, .gfs-chip, .gfs-reset {\n  border: 1px solid var(--border);\n  background: var(--surface);\n  border-radius: 8px;\n  padding: 6px 10px;\n  font-size: 11.5px;\n  transition: filter 0.15s, border-color 0.15s;\n}\n\n.gfs-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.gfs-swatch {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n}\n\n.gfs-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 999px;\n  border: 1px solid rgba(128, 128, 128, 0.35);\n}\n\n.gfs-color-presets {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 0 0 12px;\n}\n\n.gfs-btn:hover, .gfs-chip:hover, .gfs-reset:hover {\n  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));\n}\n\n.gfs-btn-primary {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n.gfs-reset {\n  padding: 4px 8px;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n/* Preview Card */\n.gfs-preview-wrap {\n  border: 1px solid var(--border);\n  border-radius: var(--radius);\n  overflow: hidden;\n  margin-bottom: 14px;\n  background: var(--surface);\n}\n\n.gfs-preview-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 7px 12px;\n  border-bottom: 1px solid var(--border);\n  font-size: 11px;\n  color: var(--muted);\n  background: var(--surface-2);\n}\n\n.gfs-preview-modes {\n  display: flex;\n  gap: 4px;\n}\n\n.gfs-preview-modes button {\n  border: 1px solid var(--border);\n  background: transparent;\n  border-radius: 6px;\n  padding: 2px 8px;\n  font-size: 11px;\n}\n\n.gfs-preview-modes button.active {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n.gfs-preview-box {\n  padding: 14px 16px;\n  overflow: auto;\n  transition: background 0.15s, color 0.15s;\n}\n\n.gfs-preview-box.is-dark {\n  background: #131314;\n  color: #e3e3e3;\n}\n\n.gfs-preview-box.is-light {\n  background: #ffffff;\n  color: #1f1f1f;\n}\n\n.gfs-preview-box h2 {\n  margin: 0 0 6px;\n}\n\n.gfs-preview-box p {\n  margin: 6px 0;\n}\n\n.gfs-preview-box :not(pre) > code {\n  padding: 1px 5px;\n  border-radius: 4px;\n}\n\n.gfs-preview-box pre code {\n  padding: 0;\n  border-radius: 0;\n  background: transparent;\n}\n\n.gfs-preview-box blockquote {\n  margin: 8px 0;\n  padding: 6px 12px;\n  border-left: 3px solid #888;\n  border-radius: 0 6px 6px 0;\n  background: rgba(128, 128, 128, 0.08);\n}\n\n.gfs-preview-code {\n  border-radius: 8px;\n  overflow: hidden;\n  border: 1px solid rgba(128, 128, 128, 0.22);\n  margin: 8px 0 6px;\n}\n\n.gfs-preview-banner {\n  padding: 4px 10px;\n  font-size: 11px;\n  font-weight: 600;\n  background: rgba(128, 128, 128, 0.14);\n}\n\n.gfs-preview-box pre {\n  margin: 0;\n  padding: 10px 12px;\n  overflow: auto;\n}\n\n.gfs-preview-box hr {\n  border: 0;\n  height: 1px;\n  margin: 10px 0 4px;\n  background: rgba(128, 128, 128, 0.35);\n}\n\n/* Cards / Sections */\n.gfs-card {\n  background: var(--surface);\n  border: 1px solid var(--border);\n  border-radius: var(--radius);\n  padding: 14px;\n  margin-bottom: 12px;\n}\n\n.gfs-card h2 {\n  margin: 0 0 4px;\n  font-size: 14px;\n  font-weight: 700;\n}\n\n.gfs-intro {\n  margin: 0 0 10px;\n  font-size: 11.5px;\n  color: var(--muted);\n}\n\n.gfs-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 9px 0;\n  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);\n}\n\n.gfs-row:first-of-type {\n  border-top: 0;\n}\n\n.gfs-label {\n  flex: 1;\n  min-width: 110px;\n}\n\n.gfs-label strong {\n  display: block;\n  font-size: 12.5px;\n  font-weight: 600;\n}\n\n.gfs-label small {\n  display: block;\n  margin-top: 2px;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n.gfs-control {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 6px;\n  flex-wrap: wrap;\n  max-width: 64%;\n}\n\n.gfs-control input[type=\"text\"],\n.gfs-control select {\n  width: 210px;\n  max-width: 100%;\n  border: 1px solid var(--border);\n  border-radius: 7px;\n  background: var(--bg);\n  padding: 5px 8px;\n  font-size: 12px;\n}\n\n.gfs-control input[type=\"range\"] {\n  width: 120px;\n  accent-color: var(--accent);\n}\n\n.gfs-val {\n  min-width: 48px;\n  text-align: right;\n  font-size: 11.5px;\n  font-variant-numeric: tabular-nums;\n  color: var(--muted);\n}\n\n/* Checkboxes Grid */\n.gfs-checks {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));\n  gap: 8px;\n  padding: 8px 0 4px;\n}\n\n.gfs-check {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  padding: 7px 9px;\n  border-radius: 8px;\n  border: 1px solid var(--border);\n  background: var(--bg);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n.gfs-check input {\n  margin: 0;\n  accent-color: var(--accent);\n}\n\n/* Color Grid */\n.gfs-color-head,\n.gfs-color-row {\n  display: grid;\n  grid-template-columns: minmax(90px, 1fr) 1fr 1fr;\n  gap: 8px;\n  align-items: center;\n  padding: 7px 0;\n  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);\n}\n\n.gfs-color-head {\n  border-top: 0;\n  font-size: 11px;\n  color: var(--muted);\n  padding-bottom: 4px;\n}\n\n.gfs-color-row label {\n  font-size: 12px;\n}\n\n.gfs-color-cell {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n\n.gfs-mode-tag {\n  display: none;\n  font-size: 10.5px;\n  font-weight: 600;\n  color: var(--muted);\n  flex-shrink: 0;\n}\n\n.gfs-color-cell input[type=\"color\"] {\n  width: 24px;\n  height: 24px;\n  padding: 1px;\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  background: transparent;\n  flex-shrink: 0;\n}\n\n.gfs-color-cell input[type=\"text\"] {\n  width: 68px;\n  min-width: 0;\n  flex: 1 1 56px;\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  background: var(--bg);\n  padding: 4px 5px;\n  font: 11px ui-monospace, monospace;\n}\n\n.gfs-color-cell .gfs-reset {\n  flex-shrink: 0;\n  padding: 4px 6px;\n}\n\n/* Actions, Textarea, CSS output */\n.gfs-actions {\n  display: flex;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.gfs-textarea {\n  width: 100%;\n  min-height: 110px;\n  margin-top: 8px;\n  padding: 9px 10px;\n  border: 1px solid var(--border);\n  border-radius: 8px;\n  background: var(--bg);\n  font: 11.5px/1.5 ui-monospace, Consolas, monospace;\n  resize: vertical;\n}\n\n.gfs-css-pre {\n  white-space: pre-wrap;\n  word-break: break-all;\n  max-height: 260px;\n  overflow: auto;\n  padding: 10px;\n  border-radius: 8px;\n  background: var(--bg);\n  border: 1px solid var(--border);\n  font: 11px/1.5 ui-monospace, Consolas, monospace;\n}\n\n.gfs-toast {\n  position: fixed;\n  left: 50%;\n  bottom: 14px;\n  transform: translateX(-50%);\n  padding: 7px 14px;\n  border-radius: 999px;\n  background: var(--fg);\n  color: var(--bg);\n  font-size: 12px;\n  font-weight: 600;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.18s;\n  z-index: 50;\n}\n\n.gfs-toast.show {\n  opacity: 1;\n}\n\n.gfs-note {\n  font-size: 11px;\n  color: var(--muted);\n  margin: 8px 0 0;\n  line-height: 1.55;\n}\n\n/* Narrow Side Panel layout adaptation */\n@media (max-width: 520px) {\n  .gfs-row {\n    flex-direction: column;\n    align-items: stretch;\n  }\n  .gfs-control {\n    max-width: 100%;\n    justify-content: flex-start;\n  }\n  .gfs-control input[type=\"text\"],\n  .gfs-control select {\n    width: 100%;\n  }\n  .gfs-color-head {\n    display: none;\n  }\n  .gfs-color-row {\n    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n    gap: 6px;\n  }\n  .gfs-color-row label {\n    grid-column: 1 / -1;\n    font-weight: 600;\n  }\n  .gfs-mode-tag {\n    display: inline-block;\n  }\n}\n";
   const listeners = new Set();
   let currentCss = '';
+
+  // Trusted-Types-safe HTML-to-DOM renderer (zero .innerHTML calls; works under gemini.google.com strict CSP)
+  const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+  const decodeEntities = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|#39|nbsp);/gi, (m, code) => {
+    const c = code.toLowerCase();
+    if (c === 'amp') return '&';
+    if (c === 'lt') return '<';
+    if (c === 'gt') return '>';
+    if (c === 'quot') return '"';
+    if (c === '#39') return "'";
+    if (c === 'nbsp') return '\u00a0';
+    if (c.startsWith('#x')) return String.fromCodePoint(parseInt(c.slice(2), 16));
+    if (c.startsWith('#')) return String.fromCodePoint(parseInt(c.slice(1), 10));
+    return m;
+  });
+
+  function setSafeHtml(container, html) {
+    while (container.firstChild) container.removeChild(container.firstChild);
+    const stack = [container];
+    const tokenRe = /<!--[\s\S]*?-->|<\/([a-zA-Z][a-zA-Z0-9-]*)\s*>|<([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^<>'"=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>\x60]+))?)*)\s*(\/?)>|([^<]+)/g;
+    const attrRe = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+)))?/g;
+    let match;
+    while ((match = tokenRe.exec(html)) !== null) {
+      if (match[1]) {
+        const closeTag = match[1].toLowerCase();
+        for (let i = stack.length - 1; i > 0; i--) {
+          if (stack[i].tagName && stack[i].tagName.toLowerCase() === closeTag) {
+            stack.length = i;
+            break;
+          }
+        }
+      } else if (match[2]) {
+        const tag = match[2].toLowerCase();
+        const el = document.createElement(tag);
+        const attrs = match[3] || '';
+        attrRe.lastIndex = 0;
+        let am;
+        while ((am = attrRe.exec(attrs)) !== null) {
+          const name = am[1];
+          const rawVal = am[2] ?? am[3] ?? am[4];
+          const val = rawVal === undefined ? '' : decodeEntities(rawVal);
+          el.setAttribute(name, val);
+          if (name === 'value' && (tag === 'input' || tag === 'textarea' || tag === 'option')) el.value = val;
+          if (name === 'checked' && tag === 'input') el.checked = true;
+          if (name === 'selected' && tag === 'option') el.selected = true;
+          if (name === 'open' && tag === 'details') el.open = true;
+        }
+        stack[stack.length - 1].appendChild(el);
+        if (!match[4] && !VOID_TAGS.has(tag)) stack.push(el);
+      } else if (match[5]) {
+        const text = decodeEntities(match[5]);
+        const parent = stack[stack.length - 1];
+        if (parent.tagName && parent.tagName.toLowerCase() === 'textarea') {
+          parent.value += text;
+          parent.textContent += text;
+        } else {
+          parent.appendChild(document.createTextNode(text));
+        }
+      }
+    }
+    container.querySelectorAll('select').forEach(sel => {
+      const opt = sel.querySelector('option[selected]');
+      if (opt) sel.value = opt.value;
+    });
+  }
 
   function readStored() {
     try {
@@ -1070,12 +1136,10 @@
   }
 
   applySettings(readStored() || cfg.DEFAULTS);
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureStyle, { once: true });
-  }
 
   let drawerOpen = false;
   let drawerMounted = false;
+  let btnEl = null;
   let hostEl = null;
 
   function mountDrawerUi(shadow, appRoot, scrollBox) {
@@ -1089,6 +1153,7 @@
     globalThis.__GFS_HOST__ = {
       root: appRoot,
       toastRoot: shadow,
+      setHtml: setSafeHtml,
       getStorage: cb => cb(readStored()),
       setStorage: val => {
         writeStored(val);
@@ -1134,6 +1199,10 @@
   let toastTimer = 0;
 
   const clone = v => JSON.parse(JSON.stringify(v));
+  const setHtml = (el, html) => {
+    if (hostAdapter?.setHtml) hostAdapter.setHtml(el, html);
+    else el.innerHTML = html;
+  };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
@@ -1330,7 +1399,7 @@
 
   function updatePreviewAndCss() {
     const slot = root.querySelector('#gfs-preview-slot');
-    if (slot) slot.innerHTML = buildPreviewInner();
+    if (slot) setHtml(slot, buildPreviewInner());
     const pre = root.querySelector('#gfs-css-output');
     if (pre) pre.textContent = cfg.buildCss(state) || '/* 当前样式已暂停 */';
   }
@@ -1363,7 +1432,7 @@
       ['native', 'Gemini 原生']
     ];
 
-    root.innerHTML = `
+    setHtml(root, `
       <div class="gfs-shell">
         <header class="gfs-topbar">
           <div class="gfs-head-row">
@@ -1513,7 +1582,7 @@
             <pre class="gfs-css-pre" id="gfs-css-output">${esc(cfg.buildCss(state) || '/* 当前样式已暂停 */')}</pre>
           </details>
         </section>` : ''}
-      </div>`;
+      </div>`);
 
     bindEvents();
     if (hostAdapter?.setScroll) hostAdapter.setScroll(scrollY);
@@ -1753,6 +1822,7 @@
   }
 
   function toggleDrawer(forceOpen) {
+    ensureControls();
     if (!hostEl) return;
     drawerOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawerOpen;
     hostEl.style.display = drawerOpen ? 'block' : 'none';
@@ -1765,54 +1835,72 @@
     }
   }
 
-  function mountControls() {
-    if (!document.body || document.getElementById('gfs-userscript-btn')) return;
+  function ensureControls() {
+    const rootNode = document.documentElement;
+    if (!rootNode) return;
+    if (!btnEl) {
+      btnEl = document.createElement('button');
+      btnEl.type = 'button';
+      btnEl.id = 'gfs-userscript-btn';
+      btnEl.textContent = 'Aa 排版';
+      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.1)';
+      btnEl.style.cssText = 'position:fixed;right:18px;bottom:84px;z-index:2147483645;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 14px;background:#1e1f22;color:#f2efe9;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;opacity:.88;transition:opacity .15s,transform .15s;';
+      btnEl.addEventListener('mouseenter', () => { btnEl.style.opacity = '1'; btnEl.style.transform = 'translateY(-1px)'; });
+      btnEl.addEventListener('mouseleave', () => { btnEl.style.opacity = '.88'; btnEl.style.transform = ''; });
+      btnEl.addEventListener('click', () => toggleDrawer());
+    }
+    if (!btnEl.isConnected) rootNode.appendChild(btnEl);
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'gfs-userscript-btn';
-    btn.textContent = 'Aa 排版';
-    btn.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.0)';
-    btn.style.cssText = 'position:fixed;right:18px;bottom:84px;z-index:2147483645;border:1px solid rgba(128,128,128,.35);border-radius:999px;padding:7px 13px;background:#1e1f22;color:#f2efe9;box-shadow:0 8px 24px rgba(0,0,0,.28);font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;opacity:.76;transition:opacity .15s,transform .15s;';
-    btn.addEventListener('mouseenter', () => { btn.style.opacity = '1'; btn.style.transform = 'translateY(-1px)'; });
-    btn.addEventListener('mouseleave', () => { btn.style.opacity = '.76'; btn.style.transform = ''; });
-    btn.addEventListener('click', () => toggleDrawer());
-    document.documentElement.appendChild(btn);
+    if (!hostEl) {
+      hostEl = document.createElement('div');
+      hostEl.id = 'gfs-userscript-host';
+      hostEl.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:none;';
+      const shadow = hostEl.attachShadow({ mode: 'open' });
 
-    hostEl = document.createElement('div');
-    hostEl.id = 'gfs-userscript-host';
-    hostEl.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:none;';
-    const shadow = hostEl.attachShadow({ mode: 'open' });
+      const backdrop = document.createElement('div');
+      backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.38);display:flex;justify-content:flex-end;';
+      backdrop.addEventListener('click', e => { if (e.target === backdrop) toggleDrawer(false); });
 
-    const backdrop = document.createElement('div');
-    backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.38);display:flex;justify-content:flex-end;';
-    backdrop.addEventListener('click', e => { if (e.target === backdrop) toggleDrawer(false); });
+      const drawer = document.createElement('div');
+      drawer.style.cssText = 'width:min(460px,95vw);height:100vh;background:var(--bg,#121417);color:var(--fg,#e7eaf0);box-shadow:-12px 0 40px rgba(0,0,0,.35);display:flex;flex-direction:column;';
 
-    const drawer = document.createElement('div');
-    drawer.style.cssText = 'width:min(460px,95vw);height:100vh;background:var(--bg,#121417);color:var(--fg,#e7eaf0);box-shadow:-12px 0 40px rgba(0,0,0,.35);display:flex;flex-direction:column;';
+      const bar = document.createElement('div');
+      bar.className = 'gfs-drawer-bar';
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.1（GitHub 云端版）';
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'gfs-drawer-close';
+      closeBtn.textContent = '关闭 ×';
+      closeBtn.addEventListener('click', () => toggleDrawer(false));
+      bar.appendChild(titleSpan);
+      bar.appendChild(closeBtn);
 
-    const bar = document.createElement('div');
-    bar.className = 'gfs-drawer-bar';
-    bar.innerHTML = '<span>Gemini 字体与排版 · v1.2.0（GitHub 云端版）</span>';
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'gfs-drawer-close';
-    closeBtn.textContent = '关闭 ×';
-    closeBtn.addEventListener('click', () => toggleDrawer(false));
-    bar.appendChild(closeBtn);
+      const scrollBox = document.createElement('div');
+      scrollBox.id = 'gfs-drawer-scroll';
+      scrollBox.style.cssText = 'flex:1;overflow:auto;';
+      const appRoot = document.createElement('div');
+      appRoot.id = 'gfs-drawer-app';
+      scrollBox.appendChild(appRoot);
 
-    const scrollBox = document.createElement('div');
-    scrollBox.id = 'gfs-drawer-scroll';
-    scrollBox.style.cssText = 'flex:1;overflow:auto;';
-    const appRoot = document.createElement('div');
-    appRoot.id = 'gfs-drawer-app';
-    scrollBox.appendChild(appRoot);
+      drawer.appendChild(bar);
+      drawer.appendChild(scrollBox);
+      backdrop.appendChild(drawer);
+      shadow.appendChild(backdrop);
+    }
+    if (!hostEl.isConnected) rootNode.appendChild(hostEl);
+  }
 
-    drawer.appendChild(bar);
-    drawer.appendChild(scrollBox);
-    backdrop.appendChild(drawer);
-    shadow.appendChild(backdrop);
-    document.documentElement.appendChild(hostEl);
+  function startWatchers() {
+    ensureStyle();
+    ensureControls();
+    if (typeof MutationObserver === 'function' && document.documentElement) {
+      const obs = new MutationObserver(() => {
+        ensureStyle();
+        ensureControls();
+      });
+      obs.observe(document.documentElement, { childList: true, subtree: false });
+    }
   }
 
   if (typeof GM_registerMenuCommand === 'function') {
@@ -1820,8 +1908,9 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountControls, { once: true });
+    document.addEventListener('DOMContentLoaded', startWatchers, { once: true });
+    setTimeout(startWatchers, 500);
   } else {
-    mountControls();
+    startWatchers();
   }
 })();

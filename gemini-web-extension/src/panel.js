@@ -31,6 +31,10 @@
   let toastTimer = 0;
 
   const clone = v => JSON.parse(JSON.stringify(v));
+  const setHtml = (el, html) => {
+    if (hostAdapter?.setHtml) hostAdapter.setHtml(el, html);
+    else el.innerHTML = html;
+  };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
@@ -227,7 +231,7 @@
 
   function updatePreviewAndCss() {
     const slot = root.querySelector('#gfs-preview-slot');
-    if (slot) slot.innerHTML = buildPreviewInner();
+    if (slot) setHtml(slot, buildPreviewInner());
     const pre = root.querySelector('#gfs-css-output');
     if (pre) pre.textContent = cfg.buildCss(state) || '/* 当前样式已暂停 */';
   }
@@ -260,7 +264,7 @@
       ['native', 'Gemini 原生']
     ];
 
-    root.innerHTML = `
+    setHtml(root, `
       <div class="gfs-shell">
         <header class="gfs-topbar">
           <div class="gfs-head-row">
@@ -410,7 +414,7 @@
             <pre class="gfs-css-pre" id="gfs-css-output">${esc(cfg.buildCss(state) || '/* 当前样式已暂停 */')}</pre>
           </details>
         </section>` : ''}
-      </div>`;
+      </div>`);
 
     bindEvents();
     if (hostAdapter?.setScroll) hostAdapter.setScroll(scrollY);
