@@ -72,4 +72,8 @@ ok('normalize preserves md.customColors', normalize({ md: { customColors: { head
 ok('ui renders markdown color preset chips and custom button', uiSrc.includes('data-md-color-preset') && uiSrc.includes('自定义'));
 ok('ui clears loading placeholder before mounting', uiSrc.includes("root.textContent = ''"));
 ok('ui detects dark theme from CSS luminance and excludes pre code from inline code bg', uiSrc.includes('isDarkTheme') && uiSrc.includes('.afs-preview :not(pre)>code') && uiSrc.includes('.afs-preview pre code{padding:0;border-radius:0;background:transparent}'));
+ok('default enables longSessionOptimize content-visibility on outer turn wrappers', buildCss({}).includes('div.flex.items-start:not(:nth-last-child(-n+3)):not([data-ag-cs-bleed="1"]){content-visibility:auto;contain-intrinsic-size:auto 420px;}'));
+ok('disabling longSessionOptimize omits content-visibility rule', !buildCss({ longSessionOptimize: false }).includes('content-visibility:auto'));
+ok('generated CSS avoids slow [class*=] substring attribute selectors', !buildCss({ colors: { secondary: { light: '#555', dark: '#aaa' } } }).includes('[class*='));
+ok('ui renders longSessionOptimize toggle', uiSrc.includes('data-toggle="longSessionOptimize"'));
 console.log(`\nPASS: ${passed} checks`);

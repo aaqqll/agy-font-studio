@@ -1,7 +1,7 @@
 {
   "name": "agy-font-studio",
   "displayName": "字体与排版",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "Antigravity 原生字体与 Markdown 排版面板：字体族、字重、字号、行高、浅深色配色、代码块和更纱黑体注释，零依赖，不修改 app.asar。",
   "author": {
     "name": "aaqqll",

@@ -16,6 +16,7 @@ export const STACK = {
 export const DEFAULTS = {
   version: 1,
   enabled: true,
+  longSessionOptimize: true,
   updatedAt: 0,
   textFamily: STACK.anthropicSans,
   codeFamily: STACK.anthropicMono,
@@ -271,6 +272,7 @@ export function normalize(raw) {
   raw = object(raw);
   const out = clone(DEFAULTS);
   out.enabled = raw.enabled !== false;
+  out.longSessionOptimize = raw.longSessionOptimize !== false;
   out.updatedAt = integer(raw.updatedAt, 0, Number.MAX_SAFE_INTEGER, 0);
   for (const key of ['textFamily', 'codeFamily', 'terminalFamily']) if (typeof raw[key] === 'string') out[key] = cleanFamily(raw[key]);
   out.textSize = integer(raw.textSize, 0, 32, 0);
@@ -315,7 +317,7 @@ function colorDeclarations(colors, mode) {
 const MD_ROOT = ':is([data-markdown-root],[data-testid="agent-response"] .markdown-body,[data-testid="agent-response"] .prose)';
 const CODE_ROOT = `:is(${MD_ROOT} pre,${MD_ROOT} code,.md-code-block,[data-testid="agent-response"] pre,[data-testid="agent-response"] code)`;
 const INLINE_CODE = `:is(${MD_ROOT} :not(pre)>code,[data-testid="agent-response"] :not(pre)>code)`;
-const ICON_EXCLUDE = ':not(.codicon,.codicon *,.google-symbols,.google-symbols *,[class*="material-symbols"],[class*="material-symbols"] *,.xterm,.xterm *)';
+const ICON_EXCLUDE = ':not(.codicon,.codicon *,.google-symbols,.google-symbols *,.material-symbols-outlined,.material-symbols-outlined *,.material-symbols-rounded,.material-symbols-rounded *,.material-symbols-sharp,.material-symbols-sharp *,.xterm,.xterm *)';
 
 function mdColorCss(colors, dark = false) {
   const prefix = dark ? 'html:root body:is(.dark,.dark-theme,.theme-dark) ' : 'html:root body ';
@@ -349,7 +351,7 @@ export function buildCss(raw) {
     rules.push(`html:root body :is(button,input,textarea,select,[contenteditable=true])${ICON_EXCLUDE}{font-family:${state.textFamily},system-ui,sans-serif!important;font-variation-settings:normal!important;}`);
   }
   if (state.codeFamily) body.push(declaration('--font-mono', state.codeFamily), declaration('--editor-font-family', state.codeFamily), declaration('--vscode-editor-font-family', state.codeFamily));
-  if (state.terminalFamily) rules.push(`html:root body :is(.xterm,.xterm *,[class*="terminal"],[class*="terminal"] *){font-family:${state.terminalFamily},ui-monospace,monospace!important;}`);
+  if (state.terminalFamily) rules.push(`html:root body :is(.xterm,.xterm *){font-family:${state.terminalFamily},ui-monospace,monospace!important;}`);
   if (state.terminalSize) rules.push(`html:root body :is(.xterm,.xterm *){font-size:${state.terminalSize}px!important;}`);
   if (state.uiScale !== 1) body.push(declaration('zoom', String(state.uiScale)));
   body.push(declaration('--agy-fw-normal', String(state.weights.base)), declaration('--agy-fw-semibold', String(state.weights.strong)), declaration('--agy-fw-bold', String(state.weights.heading)));
@@ -357,8 +359,8 @@ export function buildCss(raw) {
   if (body.length) rules.push(`html:root body{${body.join('')}}`);
   const darkBody = colorDeclarations(state.colors, 'dark');
   if (darkBody) rules.push(`html:root body:is(.dark,.dark-theme,.theme-dark){${darkBody}}`);
-  if (state.colors.secondary?.light) rules.push(`html:root body :is(.text-muted-foreground,[class*="muted-foreground"]){color:${state.colors.secondary.light}!important;}`);
-  if (state.colors.secondary?.dark) rules.push(`html:root body:is(.dark,.dark-theme,.theme-dark) :is(.text-muted-foreground,[class*="muted-foreground"]){color:${state.colors.secondary.dark}!important;}`);
+  if (state.colors.secondary?.light) rules.push(`html:root body .text-muted-foreground{color:${state.colors.secondary.light}!important;}`);
+  if (state.colors.secondary?.dark) rules.push(`html:root body:is(.dark,.dark-theme,.theme-dark) .text-muted-foreground{color:${state.colors.secondary.dark}!important;}`);
 
   if (state.textSize) rules.push(`html:root body ${MD_ROOT} :is(p,li,blockquote){font-size:${state.textSize}px!important;}`);
   if (state.codeSize) rules.push(`html:root body ${CODE_ROOT}{font-size:${state.codeSize}px!important;}`);
@@ -388,6 +390,9 @@ export function buildCss(raw) {
     rules.push(`html:root body ${CODE_ROOT}{font-family:'agy-font-studio-cjk',${md.codeFamily || state.codeFamily || 'var(--font-mono,ui-monospace,monospace)'}!important;}`);
   }
   rules.push(mdColorCss(md.colors, false), mdColorCss(md.colors, true));
+  if (state.longSessionOptimize) {
+    rules.push('[data-testid="autoscroll-viewport"] .relative.flex.flex-col>div.flex.items-start:not(:nth-last-child(-n+3)):not([data-ag-cs-bleed="1"]){content-visibility:auto;contain-intrinsic-size:auto 420px;}');
+  }
   return rules.filter(Boolean).join('\n');
 }
 

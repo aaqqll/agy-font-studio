@@ -1,4 +1,4 @@
-const RUNTIME_REV = '0.2.0-1';
+const RUNTIME_REV = '0.2.2-1';
 
 const settingsKey = value => {
   const copy = normalize(value);
@@ -7,7 +7,7 @@ const settingsKey = value => {
 };
 
 export function installAgyFontStudio(initialSettings) {
-  if (globalThis.__agyFontStudio?.version === '0.2.0' && globalThis.__agyFontStudio?.rev === RUNTIME_REV) {
+  if (globalThis.__agyFontStudio?.version === '0.2.2' && globalThis.__agyFontStudio?.rev === RUNTIME_REV) {
     globalThis.__agyFontStudio.update(initialSettings);
     return true;
   }
@@ -76,7 +76,7 @@ export function installAgyFontStudio(initialSettings) {
   observer.observe(document.documentElement, { childList: true, subtree: false });
 
   const api = {
-    version: '0.2.0',
+    version: '0.2.2',
     rev: RUNTIME_REV,
     getSettings: () => state,
     getStatus: () => ({ healthy: true, version: api.version, rev: api.rev, mounted: true, panelOpen }),
