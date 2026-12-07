@@ -1,5 +1,13 @@
 export function createFontStudioApp(root, adapter) {
   let state = normalize(adapter.getState());
+  let activeTab = 'all';
+  const TABS = [
+    ['all', '全部'],
+    ['global', '全局设置'],
+    ['markdown', 'Markdown 设置'],
+    ['colors', '配色'],
+    ['advanced', '性能与高级']
+  ];
   const style = document.createElement('style');
   style.textContent = `
     :host{color-scheme:light dark;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif}
@@ -7,10 +15,14 @@ export function createFontStudioApp(root, adapter) {
     .afs-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;padding:24px}
     .afs-window{width:min(920px,100%);max-height:min(880px,100%);overflow:auto;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:16px;background:var(--card,#181818);color:var(--foreground,#eee);box-shadow:0 24px 80px rgba(0,0,0,.35)}
     .afs-sidecar{min-height:100vh;background:var(--background,#fafafa);color:var(--foreground,#1f2328);padding:22px}
-    @media(prefers-color-scheme:dark){.afs-sidecar{background:var(--background,#141413);color:var(--foreground,#f2efe9)}.afs-sidecar .afs-header{background:var(--background,#141413)}}
+    @media(prefers-color-scheme:dark){.afs-sidecar{background:var(--background,#141413);color:var(--foreground,#f2efe9)}.afs-sidecar .afs-sticky{background:var(--background,#141413)}}
     .afs-sidecar .afs-content{max-width:880px;margin:auto}
-    .afs-content{padding:22px}.afs-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px;position:sticky;top:0;z-index:3;background:var(--card,#181818);padding:4px 0 12px}
-    .afs-sidecar .afs-header{background:var(--background,#fafafa)}
+    .afs-content{padding:22px;padding-top:0}.afs-sticky{position:sticky;top:0;z-index:4;background:var(--card,#181818);padding:18px 0 12px;margin-bottom:14px;border-bottom:1px solid var(--border,rgba(128,128,128,.22))}
+    .afs-sidecar .afs-sticky{background:var(--background,#fafafa)}
+    .afs-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:12px}
+    .afs-tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.afs-tabs::-webkit-scrollbar{display:none}
+    .afs-tab{border:1px solid var(--border,rgba(128,128,128,.25));background:var(--secondary,rgba(128,128,128,.08));color:inherit;border-radius:999px;padding:5px 13px;font-size:12px;white-space:nowrap;transition:background .15s,border-color .15s,filter .15s}.afs-tab:hover{filter:brightness(1.1)}
+    .afs-tab.is-active{background:var(--primary,#6d5dfc);color:var(--primary-foreground,#fff);border-color:transparent;font-weight:600}
     .afs-title{flex:1}.afs-title h1{font-size:22px;line-height:1.35;margin:0 0 5px}.afs-title p{margin:0;font-size:12px;line-height:1.6;color:var(--muted-foreground,#888)}
     .afs-close,.afs-small,.afs-chip,.afs-reset{border:1px solid var(--border,rgba(128,128,128,.25));background:var(--secondary,rgba(128,128,128,.1));color:inherit;border-radius:8px;padding:7px 11px;font-size:12px}
     .afs-close{font-size:18px;line-height:1;padding:6px 10px}.afs-primary{background:var(--primary,#6d5dfc);color:var(--primary-foreground,#fff);border-color:transparent}
@@ -107,33 +119,44 @@ export function createFontStudioApp(root, adapter) {
     return `<div class="afs-preview" style="font-family:${escapeHtml(text)};font-size:${size('base') || 14}px;line-height:${md.lineHeight || state.lineHeight || 1.7};color:${color('text')}"><h2 style="font-family:${escapeHtml(text)};font-size:${size('h2') || 19}px;font-weight:${state.weights.heading};color:${color('heading')}">Markdown 排版预览</h2><p>正文、<strong style="font-weight:${state.weights.strong};color:${color('strong')}">强调文字</strong>、<a href="#" onclick="return false" style="color:${color('link', '#6d5dfc')}">链接</a> 与 <code style="font-family:${escapeHtml(code)};font-size:${size('code') || 12}px;color:${color('inlineCode')};background:${color('inlineCodeBg', 'rgba(128,128,128,.12)')}">inlineCode()</code>。</p><blockquote style="border-left-color:${color('quote', '#888')}">引用文字与中文排版。</blockquote><pre style="font-family:${escapeHtml(code)};font-size:${size('codeBlock') || 12}px;line-height:${md.codeLineHeight || 1.55};background:${color('codeBlockBg', 'rgba(128,128,128,.1)')};color:${color('codeBlockText')}"><code>const 提示 = "中文"; <span style="font-family:${escapeHtml(md.commentFamily || code)};color:${color('comment', '#888')}">// 更纱黑体注释</span></code></pre></div>`;
   }
 
-  function render(nextState) {
+  function render(nextState, opts = {}) {
     if (nextState !== undefined) state = normalize(nextState);
     const prevWin = page.querySelector('.afs-window');
-    const winScrollTop = prevWin ? prevWin.scrollTop : 0;
-    const winScrollLeft = prevWin ? prevWin.scrollLeft : 0;
+    const winScrollTop = opts.resetScroll ? 0 : (prevWin ? prevWin.scrollTop : 0);
+    const winScrollLeft = opts.resetScroll ? 0 : (prevWin ? prevWin.scrollLeft : 0);
     const docScroller = !adapter.native ? (document.scrollingElement || document.documentElement) : null;
-    const docScrollTop = docScroller ? docScroller.scrollTop : 0;
+    const docScrollTop = opts.resetScroll ? 0 : (docScroller ? docScroller.scrollTop : 0);
     const prevDetailsOpen = Boolean(page.querySelector('details')?.open);
+    const show = key => activeTab === 'all' || activeTab === key;
+    const showFontPresets = activeTab === 'all' || activeTab === 'global' || activeTab === 'markdown';
+    const showPreview = activeTab !== 'advanced';
+    const tabsHtml = `<nav class="afs-tabs" role="tablist" aria-label="设置分类">${TABS.map(([id, label]) => `<button type="button" role="tab" aria-selected="${activeTab === id ? 'true' : 'false'}" class="afs-tab${activeTab === id ? ' is-active' : ''}" data-tab="${id}">${label}</button>`).join('')}</nav>`;
+    const fontPresetsHtml = showFontPresets ? `<div class="afs-chips">${[['anthropic','Anthropic 衬线'],['sans','系统无衬线'],['serif','中文宋体'],['kai','霞鹜文楷'],['mono','全等宽'],['native','原生字体'],['reset','恢复插件默认']].map(row => `<button class="afs-chip${row[0] === 'reset' ? ' afs-primary' : ''}" data-preset="${row[0]}">${row[1]}</button>`).join('')}</div>` : '';
+    const globalFontsHtml = `<section class="afs-section"><h2>全局字体族</h2><p class="afs-intro">作用于 Antigravity 界面与对话；留空则保留客户端内置字体。</p>${familyRow('正文字体', '界面与普通文字', state.textFamily, 'textFamily')}${familyRow('代码字体', '行内代码、代码块和编辑器', state.codeFamily, 'codeFamily', true)}${familyRow('终端字体', '集成终端', state.terminalFamily, 'terminalFamily', true)}</section>
+      <section class="afs-section"><h2>字号、字重与行高</h2>${rangeRow('正文字号', 'AI 输出正文；0 = 跟随客户端', state.textSize, 10, 32, 'textSize')}${rangeRow('代码字号', '代码与代码块；0 = 跟随客户端', state.codeSize, 8, 24, 'codeSize')}${rangeRow('终端字号', '0 = 跟随客户端', state.terminalSize, 10, 28, 'terminalSize')}${rangeRow('界面缩放', '整体界面比例，100% = 原始大小', Math.round(state.uiScale * 100), 85, 130, 'uiScale', '%')}${weightRow('常规字重', 'base')}${weightRow('强调字重', 'strong')}${weightRow('标题字重', 'heading')}${rangeRow('正文行高', '倍数；0 = 跟随客户端', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.05)}</section>`;
+    const globalColorsHtml = `<section class="afs-section"><h2>全局文字颜色</h2><p class="afs-intro">浅色与深色独立；留空跟随 Antigravity 主题。</p>${colorRows(state.colors, 'global')}</section>`;
+    const mdTypographyHtml = `<section class="afs-section"><h2>Markdown 字体</h2><p class="afs-intro">这些项目只影响 AI 输出的 Markdown，不改设置面板。</p>${familyRow('Markdown 正文字体', '留空 = 跟随全局正文字体', state.md.family, 'md.family')}${familyRow('Markdown 代码字体', '留空 = 跟随全局代码字体', state.md.codeFamily, 'md.codeFamily', true)}${familyRow('代码注释字体', '仅 //、/* */ 等注释 token；默认更纱黑体', state.md.commentFamily, 'md.commentFamily', true)}${familyRow('代码中文字体', '通过 unicode-range 只替换汉字，保留拉丁代码字体', state.md.cjkFamily, 'md.cjkFamily', true)}</section>
+      <section class="afs-section"><h2>Markdown 独立字号与行高</h2>${MD_SIZES.map(([key, label, min, max]) => rangeRow(label, '0 = 跟随全局或客户端', state.md.sizes[key] || 0, min, max, 'md.sizes.' + key)).join('')}${rangeRow('Markdown 正文行高', '覆盖全局正文行高', state.md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.05)}${rangeRow('Markdown 标题行高', '0 = 跟随客户端', state.md.headingLineHeight, 1, 2.4, 'md.headingLineHeight', '', 0.05)}${rangeRow('代码块行高', '0 = 跟随客户端', state.md.codeLineHeight, 1, 2.4, 'md.codeLineHeight', '', 0.05)}</section>`;
+    const mdColorsHtml = `<section class="afs-section"><h2>Markdown 配色</h2><p class="afs-intro">一键套用主流风格配色，或在下方自定义微调（切换预设时自动备份你的自定义配色）。</p>${mdColorPresetChips()}${colorRows(state.md.colors, 'md')}</section>`;
+    const advancedHtml = `<section class="afs-section"><h2>性能与高级</h2><div class="afs-row" style="padding-top:4px;margin-bottom:12px"><div class="afs-label"><strong>长会话渲染优化</strong><small>对视口外历史轮次启用 content-visibility: auto（保护末尾 3 轮与超宽表格），改善多轮长会话滚动流畅度。</small></div><div class="afs-control"><label class="afs-toggle"><input type="checkbox" data-toggle="longSessionOptimize"${state.longSessionOptimize ? ' checked' : ''}><span>${state.longSessionOptimize ? '已开启' : '已关闭'}</span></label></div></div><div class="afs-actions"><button class="afs-small" data-export>导出配置 JSON</button><button class="afs-small" data-import>导入配置 JSON</button><input type="file" accept="application/json,.json" data-file hidden><button class="afs-small" data-copy-css>复制生成的 CSS</button></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px">查看生成的 CSS</summary><pre class="afs-css">${escapeHtml(buildCss(state))}</pre></details></section>`;
+    const sectionsHtml = activeTab === 'colors'
+      ? mdColorsHtml + globalColorsHtml
+      : (show('global') ? globalFontsHtml : '') +
+        (activeTab === 'all' ? globalColorsHtml : '') +
+        (show('markdown') ? mdTypographyHtml : '') +
+        (activeTab === 'all' ? mdColorsHtml : '') +
+        (show('advanced') ? advancedHtml : '');
     page.className = adapter.native ? 'afs-backdrop' : 'afs-sidecar';
     const contentClass = adapter.native ? 'afs-window' : '';
-    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.2.2</span></h1><p>一个入口管理全局字体、字重、字号、颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header><div class="afs-chips">${[['anthropic','Anthropic 衬线'],['sans','系统无衬线'],['serif','中文宋体'],['kai','霞鹜文楷'],['mono','全等宽'],['native','原生字体'],['reset','恢复插件默认']].map(row => `<button class="afs-chip${row[0] === 'reset' ? ' afs-primary' : ''}" data-preset="${row[0]}">${row[1]}</button>`).join('')}</div>${previewHtml()}
-      <section class="afs-section"><h2>全局字体族</h2><p class="afs-intro">作用于 Antigravity 界面与对话；留空则保留客户端内置字体。</p>${familyRow('正文字体', '界面与普通文字', state.textFamily, 'textFamily')}${familyRow('代码字体', '行内代码、代码块和编辑器', state.codeFamily, 'codeFamily', true)}${familyRow('终端字体', '集成终端', state.terminalFamily, 'terminalFamily', true)}</section>
-      <section class="afs-section"><h2>字号、字重与行高</h2>${rangeRow('正文字号', 'AI 输出正文；0 = 跟随客户端', state.textSize, 10, 32, 'textSize')}${rangeRow('代码字号', '代码与代码块；0 = 跟随客户端', state.codeSize, 8, 24, 'codeSize')}${rangeRow('终端字号', '0 = 跟随客户端', state.terminalSize, 10, 28, 'terminalSize')}${rangeRow('界面缩放', '整体界面比例，100% = 原始大小', Math.round(state.uiScale * 100), 85, 130, 'uiScale', '%')}${weightRow('常规字重', 'base')}${weightRow('强调字重', 'strong')}${weightRow('标题字重', 'heading')}${rangeRow('正文行高', '倍数；0 = 跟随客户端', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.05)}</section>
-      <section class="afs-section"><h2>全局文字颜色</h2><p class="afs-intro">浅色与深色独立；留空跟随 Antigravity 主题。</p>${colorRows(state.colors, 'global')}</section>
-      <section class="afs-section"><h2>Markdown 字体</h2><p class="afs-intro">这些项目只影响 AI 输出的 Markdown，不改设置面板。</p>${familyRow('Markdown 正文字体', '留空 = 跟随全局正文字体', state.md.family, 'md.family')}${familyRow('Markdown 代码字体', '留空 = 跟随全局代码字体', state.md.codeFamily, 'md.codeFamily', true)}${familyRow('代码注释字体', '仅 //、/* */ 等注释 token；默认更纱黑体', state.md.commentFamily, 'md.commentFamily', true)}${familyRow('代码中文字体', '通过 unicode-range 只替换汉字，保留拉丁代码字体', state.md.cjkFamily, 'md.cjkFamily', true)}</section>
-      <section class="afs-section"><h2>Markdown 独立字号与行高</h2>${MD_SIZES.map(([key, label, min, max]) => rangeRow(label, '0 = 跟随全局或客户端', state.md.sizes[key] || 0, min, max, 'md.sizes.' + key)).join('')}${rangeRow('Markdown 正文行高', '覆盖全局正文行高', state.md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.05)}${rangeRow('Markdown 标题行高', '0 = 跟随客户端', state.md.headingLineHeight, 1, 2.4, 'md.headingLineHeight', '', 0.05)}${rangeRow('代码块行高', '0 = 跟随客户端', state.md.codeLineHeight, 1, 2.4, 'md.codeLineHeight', '', 0.05)}</section>
-      <section class="afs-section"><h2>Markdown 配色</h2><p class="afs-intro">一键套用主流风格配色，或在下方自定义微调（切换预设时自动备份你的自定义配色）。</p>${mdColorPresetChips()}${colorRows(state.md.colors, 'md')}</section>
-      <section class="afs-section"><h2>性能与高级</h2><div class="afs-row" style="padding-top:4px;margin-bottom:12px"><div class="afs-label"><strong>长会话渲染优化</strong><small>对视口外历史轮次启用 content-visibility: auto（保护末尾 3 轮与超宽表格），改善多轮长会话滚动流畅度。</small></div><div class="afs-control"><label class="afs-toggle"><input type="checkbox" data-toggle="longSessionOptimize"${state.longSessionOptimize ? ' checked' : ''}><span>${state.longSessionOptimize ? '已开启' : '已关闭'}</span></label></div></div><div class="afs-actions"><button class="afs-small" data-export>导出配置 JSON</button><button class="afs-small" data-import>导入配置 JSON</button><input type="file" accept="application/json,.json" data-file hidden><button class="afs-small" data-copy-css>复制生成的 CSS</button></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px">查看生成的 CSS</summary><pre class="afs-css">${escapeHtml(buildCss(state))}</pre></details></section>
-    </main></div>`;
+    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><div class="afs-sticky"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.2.3</span></h1><p>一个入口管理全局字体、字重、字号、颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header>${tabsHtml}</div>${fontPresetsHtml}${showPreview ? previewHtml() : ''}${sectionsHtml}</main></div>`;
     bind();
     if (prevDetailsOpen) { const details = page.querySelector('details'); if (details) details.open = true; }
     const nextWin = page.querySelector('.afs-window');
-    if (nextWin && (winScrollTop || winScrollLeft)) {
+    if (nextWin) {
       nextWin.scrollTop = winScrollTop;
       nextWin.scrollLeft = winScrollLeft;
     }
-    if (docScroller && docScrollTop) docScroller.scrollTop = docScrollTop;
+    if (docScroller) docScroller.scrollTop = docScrollTop;
   }
 
   function setPath(path, value) {
@@ -147,6 +170,11 @@ export function createFontStudioApp(root, adapter) {
   function bind() {
     page.querySelector('[data-close]')?.addEventListener('click', () => adapter.onClose?.());
     page.querySelector('[data-refresh]')?.addEventListener('click', () => adapter.refresh?.());
+    page.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => {
+      if (activeTab === el.dataset.tab) return;
+      activeTab = el.dataset.tab;
+      render(undefined, { resetScroll: true });
+    }));
     page.querySelectorAll('[data-preset]').forEach(el => el.addEventListener('click', () => save(preset(el.dataset.preset))));
     page.querySelectorAll('[data-md-color-preset]').forEach(el => el.addEventListener('click', () => {
       const id = el.dataset.mdColorPreset;

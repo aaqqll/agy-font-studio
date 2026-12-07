@@ -76,4 +76,5 @@ ok('default enables longSessionOptimize content-visibility on outer turn wrapper
 ok('disabling longSessionOptimize omits content-visibility rule', !buildCss({ longSessionOptimize: false }).includes('content-visibility:auto'));
 ok('generated CSS avoids slow [class*=] substring attribute selectors', !buildCss({ colors: { secondary: { light: '#555', dark: '#aaa' } } }).includes('[class*='));
 ok('ui renders longSessionOptimize toggle', uiSrc.includes('data-toggle="longSessionOptimize"'));
+ok('ui renders sticky category tabs', uiSrc.includes('class="afs-tabs"') && uiSrc.includes("['global', '全局设置']") && uiSrc.includes("['markdown', 'Markdown 设置']") && uiSrc.includes("['colors', '配色']") && uiSrc.includes("['advanced', '性能与高级']"));
 console.log(`\nPASS: ${passed} checks`);
