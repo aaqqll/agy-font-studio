@@ -180,6 +180,17 @@
     return `<div class="gfs-color-presets">${presetBtns}${defaultBtn}${customBtn}</div>`;
   }
 
+  function codeBlockPresetChips() {
+    const curBg = state.md.colors?.codeBlockBg?.dark || state.md.colors?.codeBlockBg?.light || '';
+    const btns = (cfg.CODE_BLOCK_PRESETS || []).map(item => {
+      const targetBg = item.colors.codeBlockBg.light;
+      const act = curBg && curBg === targetBg;
+      return `<button type="button" class="gfs-chip${act ? ' gfs-btn-primary' : ''}" data-code-preset="${item.id}"><span class="gfs-swatch">${item.swatches.map(c => `<span class="gfs-dot" style="background:${c}"></span>`).join('')}</span>${esc(item.label)}</button>`;
+    }).join('');
+    const resetBtn = `<button type="button" class="gfs-chip" data-code-preset="reset">恢复默认</button>`;
+    return `<div class="gfs-color-presets">${btns}${resetBtn}</div>`;
+  }
+
   function buildPreviewInner() {
     const m = previewMode;
     const md = state.md;
@@ -322,7 +333,24 @@
           ${rangeRow('对话与回复总宽度', '同时加宽整条对话与 AI 回复；0 = 跟随原生', g.chatMaxWidth, 640, 2200, 'gemini.chatMaxWidth', 'px', 20, '原生')}
           ${rangeRow('AI 回复区独立宽度', '单独微调 Gemini 回复文字区宽度；0 = 跟随上方总宽度', g.responseMaxWidth, 640, 2200, 'gemini.responseMaxWidth', 'px', 20, '跟随总宽度')}
           ${rangeRow('底部输入框宽度', '0 = 自动跟随上方总宽度', g.inputMaxWidth, 560, 2000, 'gemini.inputMaxWidth', 'px', 20, '跟随总宽度')}
+          <div style="margin:12px 0 6px"><strong style="font-size:12.5px">代码块专属调节（宽度 · 字号 · 配色）</strong></div>
+          <div class="gfs-width-pills">
+            ${[
+              [0, '跟随回复区'],
+              [760, '760px'],
+              [960, '960px'],
+              [1200, '1200px'],
+              ['full', '铺满全宽']
+            ].map(([val, label]) => {
+              const isAct = val === 'full' ? g.codeBlockFullWidth : (!g.codeBlockFullWidth && g.codeBlockWidth === val);
+              return `<button type="button" class="gfs-chip${isAct ? ' gfs-btn-primary' : ''}" data-code-width-preset="${val}">${label}</button>`;
+            }).join('')}
+          </div>
+          ${rangeRow('代码块独立宽度', '单独拉宽或收窄代码块；0 = 跟随回复区宽度', g.codeBlockWidth, 480, 2200, 'gemini.codeBlockWidth', 'px', 20, '跟随回复区')}
+          ${rangeRow('代码块字号', '直接调整代码块文字大小；0 = 跟随代码字号', md.sizes.codeBlock || 0, 8, 28, 'md.sizes.codeBlock', 'px', 1, '跟随')}
           ${rangeRow('代码块最大高度', '超长代码块内部滚动；0 = 不限高', g.codeMaxHeight, 240, 960, 'gemini.codeMaxHeight', 'px', 20, '不限高')}
+          <div style="margin:8px 0 4px;font-size:11.5px;color:var(--muted)">代码块一键配色（仅改代码块底色/文字/顶栏/注释，不影响正文）：</div>
+          ${codeBlockPresetChips()}
           <div class="gfs-row">
             <div class="gfs-label"><strong>排版间距密度</strong><small>调整段落与消息块之间的留白</small></div>
             <div class="gfs-control">
@@ -335,6 +363,9 @@
           </div>
           <div class="gfs-checks">
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.fullWidth" ${g.fullWidth ? 'checked' : ''}> 对话区铺满全宽</label>
+            <label class="gfs-check"><input type="checkbox" data-flag="gemini.codeBlockFullWidth" ${g.codeBlockFullWidth ? 'checked' : ''}> 代码块铺满全宽</label>
+            <label class="gfs-check"><input type="checkbox" data-flag="gemini.codeBlockWrap" ${g.codeBlockWrap ? 'checked' : ''}> 代码块自动换行（防右侧裁切）</label>
+            <label class="gfs-check"><input type="checkbox" data-flag="gemini.codeBlockPlainColor" ${g.codeBlockPlainColor ? 'checked' : ''}> 代码块统一文字色（浅底高可读）</label>
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.alignActionsRight" ${g.alignActionsRight ? 'checked' : ''}> 回复操作栏放右下角</label>
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.flatUserBubble" ${g.flatUserBubble ? 'checked' : ''}> 柔和用户提问气泡</label>
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.enhanceBlockquote" ${g.enhanceBlockquote ? 'checked' : ''}> 美化引用块底色</label>
@@ -497,6 +528,45 @@
       });
     });
 
+    root.querySelectorAll('[data-code-width-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.codeWidthPreset;
+        const next = clone(state);
+        if (val === 'full') {
+          next.gemini.codeBlockFullWidth = true;
+        } else {
+          next.gemini.codeBlockFullWidth = false;
+          next.gemini.codeBlockWidth = Number(val);
+        }
+        saveAndRender(next);
+        showToast(`已切换代码块宽度：${btn.textContent}`);
+      });
+    });
+
+    root.querySelectorAll('[data-code-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.codePreset;
+        const next = clone(state);
+        const keys = ['codeBlockBg', 'codeBlockText', 'codeBanner', 'comment'];
+        if (id === 'reset') {
+          for (const k of keys) delete next.md.colors[k];
+          saveAndRender(next);
+          showToast('已恢复代码块默认配色');
+          return;
+        }
+        const found = (cfg.CODE_BLOCK_PRESETS || []).find(item => item.id === id);
+        if (!found) return;
+        for (const k of keys) {
+          if (found.colors[k]) next.md.colors[k] = clone(found.colors[k]);
+        }
+        if (cfg.detectMdColorPreset(next.md.colors) === 'custom') {
+          next.md.customColors = clone(next.md.colors);
+        }
+        saveAndRender(next);
+        showToast(`已应用代码块配色：${found.label}`);
+      });
+    });
+
     root.querySelectorAll('[data-family-select]').forEach(sel => {
       sel.addEventListener('change', () => setPath(sel.dataset.familySelect, sel.value, false));
     });
@@ -539,6 +609,12 @@
           const next = clone(state);
           next.gemini.fullWidth = false;
           next.gemini[path.split('.')[1]] = storedVal;
+          if (debounced) persistDebounced(next);
+          else saveAndRender(next);
+        } else if (path === 'gemini.codeBlockWidth' && state.gemini.codeBlockFullWidth) {
+          const next = clone(state);
+          next.gemini.codeBlockFullWidth = false;
+          next.gemini.codeBlockWidth = storedVal;
           if (debounced) persistDebounced(next);
           else saveAndRender(next);
         } else {

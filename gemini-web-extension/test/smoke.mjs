@@ -154,6 +154,24 @@ assert.match(css, /rich-textarea \.ql-editor[^\n]*font-size:20px!important/, 'Sh
 const mdBaseWebCss = cfg.buildCss({ ...def, textSize: 16, md: { ...def.md, sizes: { ...def.md.sizes, base: 22 } } });
 assert.match(mdBaseWebCss, /rich-textarea \.ql-editor[^\n]*font-size:22px!important/, 'md.sizes.base should override synced Gemini Web user bubble & input font size');
 
+// 8d. Code block independent width, wrap, size, and color controls
+const cbCss = cfg.buildCss({
+  ...def,
+  md: { ...def.md, sizes: { ...def.md.sizes, codeBlock: 20 }, colors: { ...def.md.colors, codeBlockBg: { light: '#f4f1ea', dark: '#1e1d1b' }, codeBlockText: { light: '#2b2a27', dark: '#e5e0d8' } } },
+  gemini: { ...def.gemini, codeBlockWidth: 1100, codeBlockWrap: true, codeBlockPlainColor: true }
+});
+assert.match(cbCss, /--gfs-code-w:min\(1100px/, 'Should emit independent --gfs-code-w var');
+assert.match(cbCss, /\[data-gfs-code-card="1"\][^\n]*width:min\(100%,var\(--gfs-code-w\)\)!important/);
+assert.match(cbCss, /\[data-gfs-code-card="1"\][^\n]*background:#f4f1ea!important/);
+assert.match(cbCss, /\[data-gfs-code-pre="1"\]:not\(\[data-gfs-code-card="1"\]\)[^\n]*background:transparent!important/);
+assert.match(cbCss, /\[data-gfs-code-pre="1"\] code span[^\n]*font-size:20px!important/);
+assert.match(cbCss, /white-space:pre-wrap!important/);
+assert.ok(cfg.CODE_BLOCK_PRESETS.length >= 6, 'Should expose at least 6 code block color presets');
+assert.match(panelSrc, /data-code-width-preset/, 'panel.js should render code block width presets');
+assert.match(panelSrc, /data-code-preset/, 'panel.js should render code block color presets');
+const contentSrc = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8');
+assert.match(contentSrc, /data-gfs-code-card/, 'content.js should mark code block cards');
+
 // 9. Verify icons exist
 for (const icon of ['assets/icon16.png', 'assets/icon48.png', 'assets/icon128.png']) {
   const p = path.join(root, icon);

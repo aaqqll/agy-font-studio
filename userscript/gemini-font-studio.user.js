@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini 字体与排版 · AGY Font Studio
 // @namespace    https://github.com/aaqqll/agy-font-studio
-// @version      1.2.3
+// @version      1.2.4
 // @description  纯本地 Gemini Web 字体、Markdown 15 项浅深色配色（含 Claude / GitHub / Notion / Catppuccin / Tokyo Night / Nord / Gruvbox 预设与自定义备份）与宽屏排版美化，支持从 GitHub 云端自动更新
 // @author       aaqqll
 // @homepageURL  https://github.com/aaqqll/agy-font-studio
@@ -94,6 +94,10 @@
       responseMaxWidth: 0,
       fullWidth: false,
       inputMaxWidth: 0,
+      codeBlockWidth: 0,
+      codeBlockFullWidth: false,
+      codeBlockWrap: false,
+      codeBlockPlainColor: false,
       codeMaxHeight: 0,
       density: 'normal',
       hideDisclaimer: false,
@@ -146,7 +150,7 @@
     ['small', '辅助文字', 9, 24],
     ['table', '表格文字', 9, 24],
     ['code', '行内代码', 8, 24],
-    ['codeBlock', '代码块', 8, 24]
+    ['codeBlock', '代码块', 8, 28]
   ];
 
   const COLOR_FIELDS = [
@@ -324,6 +328,45 @@
         quote: pair('#b57614', '#d79921'),
         rule: pair('#d5c4a1', '#504945')
       }
+    }
+  ];
+
+  const CODE_BLOCK_PRESETS = [
+    {
+      id: 'claudeLight',
+      label: 'Claude 暖纸',
+      swatches: ['#f4f1ea', '#c96442'],
+      colors: { codeBlockBg: pair('#f4f1ea', '#f4f1ea'), codeBlockText: pair('#2b2a27', '#2b2a27'), codeBanner: pair('#7a756b', '#7a756b'), comment: pair('#6e695f', '#6e695f') }
+    },
+    {
+      id: 'claudeDark',
+      label: 'Claude 深炭',
+      swatches: ['#1e1d1b', '#d97757'],
+      colors: { codeBlockBg: pair('#1e1d1b', '#1e1d1b'), codeBlockText: pair('#e5e0d8', '#e5e0d8'), codeBanner: pair('#c97a5c', '#c97a5c'), comment: pair('#8c867a', '#8c867a') }
+    },
+    {
+      id: 'githubLight',
+      label: 'GitHub 浅色',
+      swatches: ['#f6f8fa', '#0969da'],
+      colors: { codeBlockBg: pair('#f6f8fa', '#f6f8fa'), codeBlockText: pair('#1f2328', '#1f2328'), codeBanner: pair('#57606a', '#57606a'), comment: pair('#6e7781', '#6e7781') }
+    },
+    {
+      id: 'githubDark',
+      label: 'GitHub 深色',
+      swatches: ['#161b22', '#4493f8'],
+      colors: { codeBlockBg: pair('#161b22', '#161b22'), codeBlockText: pair('#e6edf3', '#e6edf3'), codeBanner: pair('#8b949e', '#8b949e'), comment: pair('#8b949e', '#8b949e') }
+    },
+    {
+      id: 'oneDark',
+      label: 'One Dark',
+      swatches: ['#282c34', '#61afef'],
+      colors: { codeBlockBg: pair('#282c34', '#282c34'), codeBlockText: pair('#abb2bf', '#abb2bf'), codeBanner: pair('#61afef', '#61afef'), comment: pair('#5c6370', '#5c6370') }
+    },
+    {
+      id: 'catppuccin',
+      label: 'Catppuccin',
+      swatches: ['#1e1e2e', '#cba6f7'],
+      colors: { codeBlockBg: pair('#1e1e2e', '#1e1e2e'), codeBlockText: pair('#cdd6f4', '#cdd6f4'), codeBanner: pair('#cba6f7', '#cba6f7'), comment: pair('#7f849c', '#7f849c') }
     }
   ];
 
@@ -547,6 +590,10 @@
       if ('responseMaxWidth' in g) out.gemini.responseMaxWidth = integer(g.responseMaxWidth, 0, 2400, 0);
       if ('fullWidth' in g) out.gemini.fullWidth = Boolean(g.fullWidth);
       if ('inputMaxWidth' in g) out.gemini.inputMaxWidth = integer(g.inputMaxWidth, 0, 2400, 0);
+      if ('codeBlockWidth' in g) out.gemini.codeBlockWidth = integer(g.codeBlockWidth, 0, 2400, 0);
+      if ('codeBlockFullWidth' in g) out.gemini.codeBlockFullWidth = Boolean(g.codeBlockFullWidth);
+      if ('codeBlockWrap' in g) out.gemini.codeBlockWrap = Boolean(g.codeBlockWrap);
+      if ('codeBlockPlainColor' in g) out.gemini.codeBlockPlainColor = Boolean(g.codeBlockPlainColor);
       if ('codeMaxHeight' in g) out.gemini.codeMaxHeight = integer(g.codeMaxHeight, 0, 1400, 0);
       if (['compact', 'normal', 'relaxed'].includes(g.density)) out.gemini.density = g.density;
       for (const flag of [
@@ -606,21 +653,27 @@
   const MD_ROOT = ':is(.markdown,.markdown-main-panel,message-content,structured-content-container)';
   const MD_TEXT = `${MD_ROOT} :is(p,li,blockquote,dd,dt)`;
   const USER_TEXT = ':is(.query-text,.query-text-line)';
-  const CODE_PRE = ':is(code-block pre,code-block pre code,.markdown pre,.markdown pre code,.markdown-main-panel pre,.markdown-main-panel pre code)';
-  const INLINE_CODE = ':is(.markdown,.markdown-main-panel) :not(pre)>code';
+  const CODE_PRE = ':is([data-gfs-code-pre="1"],[data-gfs-code-pre="1"] code,code-block pre,code-block pre code,.code-block pre,.code-block pre code,.markdown pre,.markdown pre code,.markdown-main-panel pre,.markdown-main-panel pre code,message-content pre,message-content pre code,structured-content-container pre,structured-content-container pre code)';
+  const CODE_PRE_TOKENS = ':is([data-gfs-code-pre="1"],[data-gfs-code-pre="1"] code,[data-gfs-code-pre="1"] code span,code-block pre,code-block pre code,code-block pre code span,.code-block pre,.code-block pre code,.code-block pre code span,.markdown pre,.markdown pre code,.markdown pre code span,.markdown-main-panel pre,.markdown-main-panel pre code,.markdown-main-panel pre code span)';
+  const INLINE_CODE = ':is(.markdown,.markdown-main-panel,message-content,structured-content-container) :not(pre)>code';
   const CODE_ALL = `:is(${CODE_PRE},${INLINE_CODE})`;
-  const CODE_BANNER = ':is(.code-block-decoration,code-block .header-formatted)';
-  const CODE_COMMENT = 'pre :is(.hljs-comment,.hljs-quote,.token.comment)';
+  const CODE_CARD = ':is([data-gfs-code-card="1"],code-block,.code-block)';
+  const CODE_INNER = ':is([data-gfs-code-inner="1"],[data-gfs-code-pre="1"]:not([data-gfs-code-card="1"]),[data-gfs-code-pre="1"] code,code-block > div:not([data-gfs-code-card="1"]),.code-block > div:not([data-gfs-code-card="1"]),.code-block-internal-container:not([data-gfs-code-card="1"]),.formatted-code-block-internal-container:not([data-gfs-code-card="1"]),.code-container:not([data-gfs-code-card="1"]),code-block pre:not([data-gfs-code-card="1"]),code-block pre code,.code-block pre:not([data-gfs-code-card="1"]),.code-block pre code,.markdown pre:not([data-gfs-code-card="1"]),.markdown pre code,.markdown-main-panel pre:not([data-gfs-code-card="1"]),.markdown-main-panel pre code)';
+  const CODE_BANNER = ':is([data-gfs-code-header="1"],.code-block-decoration,code-block .header-formatted)';
+  const CODE_COMMENT = ':is([data-gfs-code-pre="1"],pre) :is(.hljs-comment,.hljs-quote,.token.comment)';
   const INPUT_EDITOR = ':is(rich-textarea .ql-editor,rich-textarea p,textarea,input[type="text"])';
   const CHAT_INPUT = ':is(rich-textarea .ql-editor,rich-textarea p,rich-textarea .ql-editor.ql-blank::before)';
 
-  function mdColorCss(colors, mode, syncLightFromDark) {
+  function mdColorCss(colors, mode, syncLightFromDark, plainCodeColor) {
     const val = key => {
       const direct = colorValue(colors[key], mode);
       if (direct) return direct;
       return mode === 'light' && syncLightFromDark ? colorValue(colors[key], 'dark') : '';
     };
     const rule = (selector, prop, color) => (color ? `${scope(selector, mode)}{${prop}:${color}!important;}` : '');
+    const codeBg = val('codeBlockBg');
+    const codeBanner = val('codeBanner');
+    const codeText = val('codeBlockText');
 
     return [
       rule(MD_ROOT, 'color', val('text')),
@@ -632,10 +685,11 @@
       rule(`${MD_ROOT} li::marker`, 'color', val('marker')),
       rule(INLINE_CODE, 'color', val('inlineCode')),
       rule(INLINE_CODE, 'background-color', val('inlineCodeBg')),
-      rule(CODE_BANNER, 'color', val('codeBanner')),
-      rule(`${CODE_BANNER} > span`, 'color', val('codeBanner')),
-      rule(':is(code-block pre,.markdown pre,.markdown-main-panel pre,.code-block-internal-container)', 'background-color', val('codeBlockBg')),
-      rule(CODE_PRE, 'color', val('codeBlockText')),
+      codeBanner ? `${scope(`:is(${CODE_BANNER},${CODE_BANNER} span,${CODE_BANNER} button,${CODE_BANNER} svg)`, mode)}{color:${codeBanner}!important;}` : '',
+      codeBg ? `${scope(CODE_CARD, mode)}{background:${codeBg}!important;background-color:${codeBg}!important;border-color:rgba(128,128,128,.22)!important;}` : '',
+      codeBg ? `${scope(CODE_INNER, mode)}{background:transparent!important;background-color:transparent!important;}` : '',
+      codeBg ? `${scope(CODE_BANNER, mode)}{background:rgba(128,128,128,.08)!important;background-color:rgba(128,128,128,.08)!important;border-bottom:1px solid rgba(128,128,128,.16)!important;}` : '',
+      codeText ? `${scope(plainCodeColor ? CODE_PRE_TOKENS : CODE_PRE, mode)}{color:${codeText}!important;}` : '',
       rule(CODE_COMMENT, 'color', val('comment')),
       rule(`${MD_ROOT} :is(table,th,td)`, 'border-color', val('tableBorder')),
       rule(`${MD_ROOT} blockquote`, 'border-left-color', val('quote')),
@@ -756,11 +810,11 @@
     applySize(`${MD_ROOT} :is(small,.caption,.footnote)`, sizes.small);
     applySize(`${MD_ROOT} :is(table,th,td)`, sizes.table);
     applySize(INLINE_CODE, sizes.code);
-    applySize(CODE_PRE, sizes.codeBlock);
+    applySize(CODE_PRE_TOKENS, sizes.codeBlock);
 
     if (md.lineHeight) rules.push(`html:root body ${MD_TEXT}{line-height:${md.lineHeight}!important;}`);
     if (md.headingLineHeight) rules.push(`html:root body ${MD_ROOT} :is(h1,h2,h3,h4,h5,h6){line-height:${md.headingLineHeight}!important;}`);
-    if (md.codeLineHeight) rules.push(`html:root body ${CODE_PRE}{line-height:${md.codeLineHeight}!important;}`);
+    if (md.codeLineHeight) rules.push(`html:root body ${CODE_PRE_TOKENS}{line-height:${md.codeLineHeight}!important;}`);
 
     // Code font + CJK unicode-range override (same technique as agy-font-studio)
     const baseCodeFamily = md.codeFamily || state.codeFamily || 'ui-monospace,monospace';
@@ -777,8 +831,8 @@
     }
 
     // 5. Markdown 15-item Light/Dark colors
-    const lightMd = mdColorCss(md.colors, 'light', md.syncLightFromDark);
-    const darkMd = mdColorCss(md.colors, 'dark', false);
+    const lightMd = mdColorCss(md.colors, 'light', md.syncLightFromDark, g.codeBlockPlainColor);
+    const darkMd = mdColorCss(md.colors, 'dark', false, g.codeBlockPlainColor);
     if (lightMd) rules.push(lightMd);
     if (darkMd) rules.push(darkMd);
 
@@ -791,6 +845,9 @@
 
     const turnW = g.fullWidth ? fullExpr : (turnPx ? toClamped(turnPx) : '');
     const respW = g.fullWidth ? fullExpr : (respPx ? toClamped(respPx) : (chatPx ? toClamped(chatPx) : ''));
+    const codeW = g.codeBlockFullWidth
+      ? fullExpr
+      : (g.codeBlockWidth ? toClamped(g.codeBlockWidth) : (respW || ''));
     const inputW = g.inputMaxWidth
       ? toClamped(g.inputMaxWidth)
       : (g.fullWidth ? fullExpr : (chatPx ? toClamped(chatPx) : ''));
@@ -798,6 +855,7 @@
     const widthVars = [
       turnW ? `--gfs-turn-w:${turnW};` : '',
       respW ? `--gfs-resp-w:${respW};` : '',
+      codeW ? `--gfs-code-w:${codeW};` : '',
       inputW ? `--gfs-input-w:${inputW};` : ''
     ].join('');
     if (widthVars) {
@@ -836,7 +894,22 @@
         `html:root body ${MD_ROOT} :is(h1,h2,h3,h4,h5,h6,hr,code-block,.code-block,.code-block-internal-container,iframe){width:100%!important;}`
       );
       rules.push(
-        'html:root body :is(model-response,response-container,.response-container,structured-content-container,message-content) :is(code-block,.code-block,.code-block-internal-container,iframe){max-width:var(--gfs-resp-w)!important;width:100%!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+        'html:root body :is(model-response,response-container,.response-container,structured-content-container,message-content) :is([data-gfs-code-card="1"],code-block,.code-block,.code-block-internal-container,.formatted-code-block-internal-container,iframe){max-width:var(--gfs-code-w,var(--gfs-resp-w))!important;width:100%!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+      );
+    }
+
+    if (codeW) {
+      rules.push(
+        'html:root body :is([data-gfs-code-card="1"],code-block,.code-block){max-width:min(100%,var(--gfs-code-w))!important;width:min(100%,var(--gfs-code-w))!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+      );
+      rules.push(
+        'html:root body :is([data-gfs-code-inner="1"],[data-gfs-code-pre="1"],[data-gfs-code-header="1"],code-block > div,.code-block > div,.code-block-internal-container,.formatted-code-block-internal-container,.code-container,code-block pre,.code-block pre){max-width:100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;}'
+      );
+    }
+
+    if (g.codeBlockWrap) {
+      rules.push(
+        `html:root body ${CODE_PRE}{white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:anywhere!important;}`
       );
     }
 
@@ -852,7 +925,7 @@
 
     if (g.codeMaxHeight) {
       rules.push(
-        `html:root body :is(code-block pre,.markdown pre,.markdown-main-panel pre){max-height:${g.codeMaxHeight}px!important;overflow-y:auto!important;}`
+        `html:root body :is([data-gfs-code-pre="1"],code-block pre,.code-block pre,.markdown pre,.markdown-main-panel pre){max-height:${g.codeMaxHeight}px!important;overflow-y:auto!important;}`
       );
     }
 
@@ -1015,6 +1088,7 @@
     MD_SIZES,
     COLOR_FIELDS,
     MD_COLOR_PRESETS,
+    CODE_BLOCK_PRESETS,
     GEMINI_COLOR_FIELDS,
     cleanFamily,
     cleanCustomCss,
@@ -1039,8 +1113,80 @@
 
   const STYLE_ID = 'gemini-font-studio-style';
   const PANEL_CSS = ":root, :host {\n  color-scheme: light dark;\n  --bg: #f6f7f9;\n  --surface: #ffffff;\n  --surface-2: #eef0f4;\n  --fg: #181a1f;\n  --muted: #5d6472;\n  --border: rgba(24, 26, 31, 0.12);\n  --accent: #4c6ef5;\n  --accent-fg: #ffffff;\n  --sage: #3f8a4b;\n  --radius: 12px;\n}\n\n@media (prefers-color-scheme: dark) {\n  :root, :host {\n    --bg: #121417;\n    --surface: #1a1d22;\n    --surface-2: #242830;\n    --fg: #e7eaf0;\n    --muted: #96a0b0;\n    --border: rgba(255, 255, 255, 0.11);\n    --accent: #7aab69;\n    --accent-fg: #0e140d;\n    --sage: #7aab69;\n  }\n}\n\n* {\n  box-sizing: border-box;\n}\n\nhtml, body {\n  margin: 0;\n  padding: 0;\n  background: var(--bg);\n  color: var(--fg);\n  font: 13px/1.55 system-ui, -apple-system, 'Segoe UI', 'Sarasa Gothic SC', 'Microsoft YaHei', sans-serif;\n  -webkit-font-smoothing: antialiased;\n}\n\nbutton, input, select, textarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\n.gfs-shell {\n  max-width: 900px;\n  margin: 0 auto;\n  padding: 0 14px 36px;\n}\n\n/* Sticky Top Bar */\n.gfs-topbar {\n  position: sticky;\n  top: 0;\n  z-index: 20;\n  background: color-mix(in srgb, var(--bg) 92%, transparent);\n  backdrop-filter: blur(10px);\n  padding: 12px 0 10px;\n  border-bottom: 1px solid var(--border);\n  margin-bottom: 12px;\n}\n\n.gfs-head-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n}\n\n.gfs-brand {\n  min-width: 0;\n}\n\n.gfs-brand h1 {\n  margin: 0;\n  font-size: 16px;\n  font-weight: 700;\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.gfs-badge {\n  font-size: 10px;\n  font-weight: 600;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--sage) 18%, transparent);\n  color: var(--sage);\n  border: 1px solid color-mix(in srgb, var(--sage) 32%, transparent);\n}\n\n.gfs-subtitle {\n  margin: 2px 0 0;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n/* Toggle Switch */\n.gfs-switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  font-size: 12px;\n  font-weight: 600;\n  white-space: nowrap;\n  user-select: none;\n  cursor: pointer;\n}\n\n.gfs-switch input {\n  appearance: none;\n  width: 38px;\n  height: 22px;\n  border-radius: 999px;\n  background: var(--surface-2);\n  border: 1px solid var(--border);\n  position: relative;\n  transition: background 0.18s;\n  cursor: pointer;\n  margin: 0;\n}\n\n.gfs-switch input::after {\n  content: '';\n  position: absolute;\n  top: 2px;\n  left: 2px;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  background: var(--muted);\n  transition: transform 0.18s, background 0.18s;\n}\n\n.gfs-switch input:checked {\n  background: var(--accent);\n  border-color: transparent;\n}\n\n.gfs-switch input:checked::after {\n  transform: translateX(16px);\n  background: var(--accent-fg);\n}\n\n/* Tabs */\n.gfs-tabs {\n  display: flex;\n  gap: 6px;\n  margin-top: 10px;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n\n.gfs-tabs::-webkit-scrollbar {\n  display: none;\n}\n\n.gfs-tab {\n  border: 1px solid var(--border);\n  background: var(--surface);\n  border-radius: 999px;\n  padding: 4px 11px;\n  font-size: 11.5px;\n  white-space: nowrap;\n  transition: background 0.15s, border-color 0.15s;\n}\n\n.gfs-tab.active {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n/* Presets */\n.gfs-presets,\n.gfs-width-pills {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin-bottom: 12px;\n}\n\n.gfs-width-pills {\n  margin-bottom: 8px;\n}\n\n.gfs-btn, .gfs-chip, .gfs-reset {\n  border: 1px solid var(--border);\n  background: var(--surface);\n  border-radius: 8px;\n  padding: 6px 10px;\n  font-size: 11.5px;\n  transition: filter 0.15s, border-color 0.15s;\n}\n\n.gfs-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.gfs-swatch {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n}\n\n.gfs-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 999px;\n  border: 1px solid rgba(128, 128, 128, 0.35);\n}\n\n.gfs-color-presets {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 0 0 12px;\n}\n\n.gfs-btn:hover, .gfs-chip:hover, .gfs-reset:hover {\n  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));\n}\n\n.gfs-btn-primary {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n.gfs-reset {\n  padding: 4px 8px;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n/* Preview Card */\n.gfs-preview-wrap {\n  border: 1px solid var(--border);\n  border-radius: var(--radius);\n  overflow: hidden;\n  margin-bottom: 14px;\n  background: var(--surface);\n}\n\n.gfs-preview-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 7px 12px;\n  border-bottom: 1px solid var(--border);\n  font-size: 11px;\n  color: var(--muted);\n  background: var(--surface-2);\n}\n\n.gfs-preview-modes {\n  display: flex;\n  gap: 4px;\n}\n\n.gfs-preview-modes button {\n  border: 1px solid var(--border);\n  background: transparent;\n  border-radius: 6px;\n  padding: 2px 8px;\n  font-size: 11px;\n}\n\n.gfs-preview-modes button.active {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n.gfs-preview-box {\n  padding: 14px 16px;\n  overflow: auto;\n  transition: background 0.15s, color 0.15s;\n}\n\n.gfs-preview-box.is-dark {\n  background: #131314;\n  color: #e3e3e3;\n}\n\n.gfs-preview-box.is-light {\n  background: #ffffff;\n  color: #1f1f1f;\n}\n\n.gfs-preview-box h2 {\n  margin: 0 0 6px;\n}\n\n.gfs-preview-box p {\n  margin: 6px 0;\n}\n\n.gfs-preview-box :not(pre) > code {\n  padding: 1px 5px;\n  border-radius: 4px;\n}\n\n.gfs-preview-box pre code {\n  padding: 0;\n  border-radius: 0;\n  background: transparent;\n}\n\n.gfs-preview-box blockquote {\n  margin: 8px 0;\n  padding: 6px 12px;\n  border-left: 3px solid #888;\n  border-radius: 0 6px 6px 0;\n  background: rgba(128, 128, 128, 0.08);\n}\n\n.gfs-preview-code {\n  border-radius: 8px;\n  overflow: hidden;\n  border: 1px solid rgba(128, 128, 128, 0.22);\n  margin: 8px 0 6px;\n}\n\n.gfs-preview-banner {\n  padding: 4px 10px;\n  font-size: 11px;\n  font-weight: 600;\n  background: rgba(128, 128, 128, 0.14);\n}\n\n.gfs-preview-box pre {\n  margin: 0;\n  padding: 10px 12px;\n  overflow: auto;\n}\n\n.gfs-preview-box hr {\n  border: 0;\n  height: 1px;\n  margin: 10px 0 4px;\n  background: rgba(128, 128, 128, 0.35);\n}\n\n/* Cards / Sections */\n.gfs-card {\n  background: var(--surface);\n  border: 1px solid var(--border);\n  border-radius: var(--radius);\n  padding: 14px;\n  margin-bottom: 12px;\n}\n\n.gfs-card h2 {\n  margin: 0 0 4px;\n  font-size: 14px;\n  font-weight: 700;\n}\n\n.gfs-intro {\n  margin: 0 0 10px;\n  font-size: 11.5px;\n  color: var(--muted);\n}\n\n.gfs-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 9px 0;\n  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);\n}\n\n.gfs-row:first-of-type {\n  border-top: 0;\n}\n\n.gfs-label {\n  flex: 1;\n  min-width: 110px;\n}\n\n.gfs-label strong {\n  display: block;\n  font-size: 12.5px;\n  font-weight: 600;\n}\n\n.gfs-label small {\n  display: block;\n  margin-top: 2px;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n.gfs-control {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 6px;\n  flex-wrap: wrap;\n  max-width: 64%;\n}\n\n.gfs-control input[type=\"text\"],\n.gfs-control select {\n  width: 210px;\n  max-width: 100%;\n  border: 1px solid var(--border);\n  border-radius: 7px;\n  background: var(--bg);\n  padding: 5px 8px;\n  font-size: 12px;\n}\n\n.gfs-control input[type=\"range\"] {\n  width: 120px;\n  accent-color: var(--accent);\n}\n\n.gfs-val {\n  min-width: 48px;\n  text-align: right;\n  font-size: 11.5px;\n  font-variant-numeric: tabular-nums;\n  color: var(--muted);\n}\n\n/* Checkboxes Grid */\n.gfs-checks {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));\n  gap: 8px;\n  padding: 8px 0 4px;\n}\n\n.gfs-check {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  padding: 7px 9px;\n  border-radius: 8px;\n  border: 1px solid var(--border);\n  background: var(--bg);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n.gfs-check input {\n  margin: 0;\n  accent-color: var(--accent);\n}\n\n/* Color Grid */\n.gfs-color-head,\n.gfs-color-row {\n  display: grid;\n  grid-template-columns: minmax(90px, 1fr) 1fr 1fr;\n  gap: 8px;\n  align-items: center;\n  padding: 7px 0;\n  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);\n}\n\n.gfs-color-head {\n  border-top: 0;\n  font-size: 11px;\n  color: var(--muted);\n  padding-bottom: 4px;\n}\n\n.gfs-color-row label {\n  font-size: 12px;\n}\n\n.gfs-color-cell {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n\n.gfs-mode-tag {\n  display: none;\n  font-size: 10.5px;\n  font-weight: 600;\n  color: var(--muted);\n  flex-shrink: 0;\n}\n\n.gfs-color-cell input[type=\"color\"] {\n  width: 24px;\n  height: 24px;\n  padding: 1px;\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  background: transparent;\n  flex-shrink: 0;\n}\n\n.gfs-color-cell input[type=\"text\"] {\n  width: 68px;\n  min-width: 0;\n  flex: 1 1 56px;\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  background: var(--bg);\n  padding: 4px 5px;\n  font: 11px ui-monospace, monospace;\n}\n\n.gfs-color-cell .gfs-reset {\n  flex-shrink: 0;\n  padding: 4px 6px;\n}\n\n/* Actions, Textarea, CSS output */\n.gfs-actions {\n  display: flex;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.gfs-textarea {\n  width: 100%;\n  min-height: 110px;\n  margin-top: 8px;\n  padding: 9px 10px;\n  border: 1px solid var(--border);\n  border-radius: 8px;\n  background: var(--bg);\n  font: 11.5px/1.5 ui-monospace, Consolas, monospace;\n  resize: vertical;\n}\n\n.gfs-css-pre {\n  white-space: pre-wrap;\n  word-break: break-all;\n  max-height: 260px;\n  overflow: auto;\n  padding: 10px;\n  border-radius: 8px;\n  background: var(--bg);\n  border: 1px solid var(--border);\n  font: 11px/1.5 ui-monospace, Consolas, monospace;\n}\n\n.gfs-toast {\n  position: fixed;\n  left: 50%;\n  bottom: 14px;\n  transform: translateX(-50%);\n  padding: 7px 14px;\n  border-radius: 999px;\n  background: var(--fg);\n  color: var(--bg);\n  font-size: 12px;\n  font-weight: 600;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.18s;\n  z-index: 50;\n}\n\n.gfs-toast.show {\n  opacity: 1;\n}\n\n.gfs-note {\n  font-size: 11px;\n  color: var(--muted);\n  margin: 8px 0 0;\n  line-height: 1.55;\n}\n\n/* Narrow Side Panel layout adaptation */\n@media (max-width: 520px) {\n  .gfs-row {\n    flex-direction: column;\n    align-items: stretch;\n  }\n  .gfs-control {\n    max-width: 100%;\n    justify-content: flex-start;\n  }\n  .gfs-control input[type=\"text\"],\n  .gfs-control select {\n    width: 100%;\n  }\n  .gfs-color-head {\n    display: none;\n  }\n  .gfs-color-row {\n    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n    gap: 6px;\n  }\n  .gfs-color-row label {\n    grid-column: 1 / -1;\n    font-weight: 600;\n  }\n  .gfs-mode-tag {\n    display: inline-block;\n  }\n}\n";
+  const STOP_TAGS = new Set([
+    'BODY', 'HTML', 'MAIN', 'ARTICLE', 'SECTION',
+    'MESSAGE-CONTENT', 'MODEL-RESPONSE', 'RESPONSE-CONTAINER',
+    'PRESENTED-RESPONSE-CONTAINER', 'STRUCTURED-CONTENT-CONTAINER',
+    'USER-QUERY', 'CHAT-WINDOW', 'INFINITE-SCROLLER'
+  ]);
+  const STOP_CLASSES = [
+    'markdown', 'markdown-main-panel', 'conversation-container',
+    'response-content', 'response-container-content', 'model-response-text'
+  ];
   const listeners = new Set();
   let currentCss = '';
+  let markTimer = 0;
+  let rootObserverStarted = false;
+  let bodyObserverStarted = false;
+
+  function isStopBoundary(el) {
+    if (!el || el.nodeType !== 1) return true;
+    if (STOP_TAGS.has(el.tagName)) return true;
+    for (const cls of STOP_CLASSES) {
+      if (el.classList && el.classList.contains(cls)) return true;
+    }
+    return false;
+  }
+
+  function markCodeBlocks() {
+    const pres = document.querySelectorAll('pre:not([data-gfs-code-pre="1"])');
+    for (const pre of pres) {
+      if (pre.closest('#gfs-userscript-host')) continue;
+      pre.setAttribute('data-gfs-code-pre', '1');
+      let card = pre;
+      const chain = [];
+      let cur = pre.parentElement;
+      let depth = 0;
+      while (cur && depth < 5 && !isStopBoundary(cur)) {
+        if (cur.querySelector('p,h1,h2,h3,h4,ul,ol,table,blockquote')) break;
+        if (cur.querySelectorAll('pre').length !== 1) break;
+        chain.push(cur);
+        card = cur;
+        if (cur.tagName === 'CODE-BLOCK') break;
+        cur = cur.parentElement;
+        depth++;
+      }
+      card.setAttribute('data-gfs-code-card', '1');
+      for (const node of chain) {
+        if (node !== card) node.setAttribute('data-gfs-code-inner', '1');
+      }
+      for (const box of [card, ...chain]) {
+        for (const child of box.children) {
+          if (child !== pre && !child.contains(pre)) {
+            child.setAttribute('data-gfs-code-header', '1');
+          }
+        }
+      }
+    }
+    const cards = document.querySelectorAll('[data-gfs-code-card="1"],[data-gfs-code-inner="1"]');
+    for (const box of cards) {
+      const pre = box.querySelector('pre[data-gfs-code-pre="1"]');
+      if (!pre) continue;
+      for (const child of box.children) {
+        if (child !== pre && !child.contains(pre) && !child.hasAttribute('data-gfs-code-header')) {
+          child.setAttribute('data-gfs-code-header', '1');
+        }
+      }
+    }
+  }
+
+  function scheduleMark() {
+    if (markTimer) return;
+    markTimer = setTimeout(() => {
+      markTimer = 0;
+      markCodeBlocks();
+    }, 80);
+  }
 
   // Trusted-Types-safe HTML-to-DOM renderer (zero .innerHTML calls; works under gemini.google.com strict CSP)
   const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
@@ -1147,6 +1293,7 @@
   function applySettings(raw) {
     currentCss = cfg.buildCss(raw || cfg.DEFAULTS);
     ensureStyle();
+    markCodeBlocks();
   }
 
   applySettings(readStored() || cfg.DEFAULTS);
@@ -1362,6 +1509,17 @@
     return `<div class="gfs-color-presets">${presetBtns}${defaultBtn}${customBtn}</div>`;
   }
 
+  function codeBlockPresetChips() {
+    const curBg = state.md.colors?.codeBlockBg?.dark || state.md.colors?.codeBlockBg?.light || '';
+    const btns = (cfg.CODE_BLOCK_PRESETS || []).map(item => {
+      const targetBg = item.colors.codeBlockBg.light;
+      const act = curBg && curBg === targetBg;
+      return `<button type="button" class="gfs-chip${act ? ' gfs-btn-primary' : ''}" data-code-preset="${item.id}"><span class="gfs-swatch">${item.swatches.map(c => `<span class="gfs-dot" style="background:${c}"></span>`).join('')}</span>${esc(item.label)}</button>`;
+    }).join('');
+    const resetBtn = `<button type="button" class="gfs-chip" data-code-preset="reset">恢复默认</button>`;
+    return `<div class="gfs-color-presets">${btns}${resetBtn}</div>`;
+  }
+
   function buildPreviewInner() {
     const m = previewMode;
     const md = state.md;
@@ -1504,7 +1662,24 @@
           ${rangeRow('对话与回复总宽度', '同时加宽整条对话与 AI 回复；0 = 跟随原生', g.chatMaxWidth, 640, 2200, 'gemini.chatMaxWidth', 'px', 20, '原生')}
           ${rangeRow('AI 回复区独立宽度', '单独微调 Gemini 回复文字区宽度；0 = 跟随上方总宽度', g.responseMaxWidth, 640, 2200, 'gemini.responseMaxWidth', 'px', 20, '跟随总宽度')}
           ${rangeRow('底部输入框宽度', '0 = 自动跟随上方总宽度', g.inputMaxWidth, 560, 2000, 'gemini.inputMaxWidth', 'px', 20, '跟随总宽度')}
+          <div style="margin:12px 0 6px"><strong style="font-size:12.5px">代码块专属调节（宽度 · 字号 · 配色）</strong></div>
+          <div class="gfs-width-pills">
+            ${[
+              [0, '跟随回复区'],
+              [760, '760px'],
+              [960, '960px'],
+              [1200, '1200px'],
+              ['full', '铺满全宽']
+            ].map(([val, label]) => {
+              const isAct = val === 'full' ? g.codeBlockFullWidth : (!g.codeBlockFullWidth && g.codeBlockWidth === val);
+              return `<button type="button" class="gfs-chip${isAct ? ' gfs-btn-primary' : ''}" data-code-width-preset="${val}">${label}</button>`;
+            }).join('')}
+          </div>
+          ${rangeRow('代码块独立宽度', '单独拉宽或收窄代码块；0 = 跟随回复区宽度', g.codeBlockWidth, 480, 2200, 'gemini.codeBlockWidth', 'px', 20, '跟随回复区')}
+          ${rangeRow('代码块字号', '直接调整代码块文字大小；0 = 跟随代码字号', md.sizes.codeBlock || 0, 8, 28, 'md.sizes.codeBlock', 'px', 1, '跟随')}
           ${rangeRow('代码块最大高度', '超长代码块内部滚动；0 = 不限高', g.codeMaxHeight, 240, 960, 'gemini.codeMaxHeight', 'px', 20, '不限高')}
+          <div style="margin:8px 0 4px;font-size:11.5px;color:var(--muted)">代码块一键配色（仅改代码块底色/文字/顶栏/注释，不影响正文）：</div>
+          ${codeBlockPresetChips()}
           <div class="gfs-row">
             <div class="gfs-label"><strong>排版间距密度</strong><small>调整段落与消息块之间的留白</small></div>
             <div class="gfs-control">
@@ -1517,6 +1692,9 @@
           </div>
           <div class="gfs-checks">
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.fullWidth" ${g.fullWidth ? 'checked' : ''}> 对话区铺满全宽</label>
+            <label class="gfs-check"><input type="checkbox" data-flag="gemini.codeBlockFullWidth" ${g.codeBlockFullWidth ? 'checked' : ''}> 代码块铺满全宽</label>
+            <label class="gfs-check"><input type="checkbox" data-flag="gemini.codeBlockWrap" ${g.codeBlockWrap ? 'checked' : ''}> 代码块自动换行（防右侧裁切）</label>
+            <label class="gfs-check"><input type="checkbox" data-flag="gemini.codeBlockPlainColor" ${g.codeBlockPlainColor ? 'checked' : ''}> 代码块统一文字色（浅底高可读）</label>
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.alignActionsRight" ${g.alignActionsRight ? 'checked' : ''}> 回复操作栏放右下角</label>
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.flatUserBubble" ${g.flatUserBubble ? 'checked' : ''}> 柔和用户提问气泡</label>
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.enhanceBlockquote" ${g.enhanceBlockquote ? 'checked' : ''}> 美化引用块底色</label>
@@ -1679,6 +1857,45 @@
       });
     });
 
+    root.querySelectorAll('[data-code-width-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.codeWidthPreset;
+        const next = clone(state);
+        if (val === 'full') {
+          next.gemini.codeBlockFullWidth = true;
+        } else {
+          next.gemini.codeBlockFullWidth = false;
+          next.gemini.codeBlockWidth = Number(val);
+        }
+        saveAndRender(next);
+        showToast(`已切换代码块宽度：${btn.textContent}`);
+      });
+    });
+
+    root.querySelectorAll('[data-code-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.codePreset;
+        const next = clone(state);
+        const keys = ['codeBlockBg', 'codeBlockText', 'codeBanner', 'comment'];
+        if (id === 'reset') {
+          for (const k of keys) delete next.md.colors[k];
+          saveAndRender(next);
+          showToast('已恢复代码块默认配色');
+          return;
+        }
+        const found = (cfg.CODE_BLOCK_PRESETS || []).find(item => item.id === id);
+        if (!found) return;
+        for (const k of keys) {
+          if (found.colors[k]) next.md.colors[k] = clone(found.colors[k]);
+        }
+        if (cfg.detectMdColorPreset(next.md.colors) === 'custom') {
+          next.md.customColors = clone(next.md.colors);
+        }
+        saveAndRender(next);
+        showToast(`已应用代码块配色：${found.label}`);
+      });
+    });
+
     root.querySelectorAll('[data-family-select]').forEach(sel => {
       sel.addEventListener('change', () => setPath(sel.dataset.familySelect, sel.value, false));
     });
@@ -1721,6 +1938,12 @@
           const next = clone(state);
           next.gemini.fullWidth = false;
           next.gemini[path.split('.')[1]] = storedVal;
+          if (debounced) persistDebounced(next);
+          else saveAndRender(next);
+        } else if (path === 'gemini.codeBlockWidth' && state.gemini.codeBlockFullWidth) {
+          const next = clone(state);
+          next.gemini.codeBlockFullWidth = false;
+          next.gemini.codeBlockWidth = storedVal;
           if (debounced) persistDebounced(next);
           else saveAndRender(next);
         } else {
@@ -1868,7 +2091,7 @@
       btnEl.type = 'button';
       btnEl.id = 'gfs-userscript-btn';
       btnEl.textContent = 'Aa 排版';
-      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.3)';
+      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.4)';
       btnEl.style.cssText = 'position:fixed;right:18px;bottom:84px;z-index:2147483645;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 14px;background:#1e1f22;color:#f2efe9;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;opacity:.88;transition:opacity .15s,transform .15s;';
       btnEl.addEventListener('mouseenter', () => { btnEl.style.opacity = '1'; btnEl.style.transform = 'translateY(-1px)'; });
       btnEl.addEventListener('mouseleave', () => { btnEl.style.opacity = '.88'; btnEl.style.transform = ''; });
@@ -1892,7 +2115,7 @@
       const bar = document.createElement('div');
       bar.className = 'gfs-drawer-bar';
       const titleSpan = document.createElement('span');
-      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.3（GitHub 云端版）';
+      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.4（GitHub 云端版）';
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'gfs-drawer-close';
@@ -1919,12 +2142,19 @@
   function startWatchers() {
     ensureStyle();
     ensureControls();
-    if (typeof MutationObserver === 'function' && document.documentElement) {
+    markCodeBlocks();
+    if (typeof MutationObserver === 'function' && document.documentElement && !rootObserverStarted) {
+      rootObserverStarted = true;
       const obs = new MutationObserver(() => {
         ensureStyle();
         ensureControls();
       });
       obs.observe(document.documentElement, { childList: true, subtree: false });
+    }
+    if (typeof MutationObserver === 'function' && document.body && !bodyObserverStarted) {
+      bodyObserverStarted = true;
+      const bodyObs = new MutationObserver(scheduleMark);
+      bodyObs.observe(document.body, { childList: true, subtree: true });
     }
   }
 

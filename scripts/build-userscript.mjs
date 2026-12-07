@@ -47,8 +47,80 @@ ${configSrc.trim()}
 
   const STYLE_ID = 'gemini-font-studio-style';
   const PANEL_CSS = ${JSON.stringify(panelCss)};
+  const STOP_TAGS = new Set([
+    'BODY', 'HTML', 'MAIN', 'ARTICLE', 'SECTION',
+    'MESSAGE-CONTENT', 'MODEL-RESPONSE', 'RESPONSE-CONTAINER',
+    'PRESENTED-RESPONSE-CONTAINER', 'STRUCTURED-CONTENT-CONTAINER',
+    'USER-QUERY', 'CHAT-WINDOW', 'INFINITE-SCROLLER'
+  ]);
+  const STOP_CLASSES = [
+    'markdown', 'markdown-main-panel', 'conversation-container',
+    'response-content', 'response-container-content', 'model-response-text'
+  ];
   const listeners = new Set();
   let currentCss = '';
+  let markTimer = 0;
+  let rootObserverStarted = false;
+  let bodyObserverStarted = false;
+
+  function isStopBoundary(el) {
+    if (!el || el.nodeType !== 1) return true;
+    if (STOP_TAGS.has(el.tagName)) return true;
+    for (const cls of STOP_CLASSES) {
+      if (el.classList && el.classList.contains(cls)) return true;
+    }
+    return false;
+  }
+
+  function markCodeBlocks() {
+    const pres = document.querySelectorAll('pre:not([data-gfs-code-pre="1"])');
+    for (const pre of pres) {
+      if (pre.closest('#gfs-userscript-host')) continue;
+      pre.setAttribute('data-gfs-code-pre', '1');
+      let card = pre;
+      const chain = [];
+      let cur = pre.parentElement;
+      let depth = 0;
+      while (cur && depth < 5 && !isStopBoundary(cur)) {
+        if (cur.querySelector('p,h1,h2,h3,h4,ul,ol,table,blockquote')) break;
+        if (cur.querySelectorAll('pre').length !== 1) break;
+        chain.push(cur);
+        card = cur;
+        if (cur.tagName === 'CODE-BLOCK') break;
+        cur = cur.parentElement;
+        depth++;
+      }
+      card.setAttribute('data-gfs-code-card', '1');
+      for (const node of chain) {
+        if (node !== card) node.setAttribute('data-gfs-code-inner', '1');
+      }
+      for (const box of [card, ...chain]) {
+        for (const child of box.children) {
+          if (child !== pre && !child.contains(pre)) {
+            child.setAttribute('data-gfs-code-header', '1');
+          }
+        }
+      }
+    }
+    const cards = document.querySelectorAll('[data-gfs-code-card="1"],[data-gfs-code-inner="1"]');
+    for (const box of cards) {
+      const pre = box.querySelector('pre[data-gfs-code-pre="1"]');
+      if (!pre) continue;
+      for (const child of box.children) {
+        if (child !== pre && !child.contains(pre) && !child.hasAttribute('data-gfs-code-header')) {
+          child.setAttribute('data-gfs-code-header', '1');
+        }
+      }
+    }
+  }
+
+  function scheduleMark() {
+    if (markTimer) return;
+    markTimer = setTimeout(() => {
+      markTimer = 0;
+      markCodeBlocks();
+    }, 80);
+  }
 
   // Trusted-Types-safe HTML-to-DOM renderer (zero .innerHTML calls; works under gemini.google.com strict CSP)
   const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
@@ -155,6 +227,7 @@ ${configSrc.trim()}
   function applySettings(raw) {
     currentCss = cfg.buildCss(raw || cfg.DEFAULTS);
     ensureStyle();
+    markCodeBlocks();
   }
 
   applySettings(readStored() || cfg.DEFAULTS);
@@ -264,12 +337,19 @@ ${panelJs.trim()}
   function startWatchers() {
     ensureStyle();
     ensureControls();
-    if (typeof MutationObserver === 'function' && document.documentElement) {
+    markCodeBlocks();
+    if (typeof MutationObserver === 'function' && document.documentElement && !rootObserverStarted) {
+      rootObserverStarted = true;
       const obs = new MutationObserver(() => {
         ensureStyle();
         ensureControls();
       });
       obs.observe(document.documentElement, { childList: true, subtree: false });
+    }
+    if (typeof MutationObserver === 'function' && document.body && !bodyObserverStarted) {
+      bodyObserverStarted = true;
+      const bodyObs = new MutationObserver(scheduleMark);
+      bodyObs.observe(document.body, { childList: true, subtree: true });
     }
   }
 

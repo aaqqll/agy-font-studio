@@ -67,6 +67,10 @@
       responseMaxWidth: 0,
       fullWidth: false,
       inputMaxWidth: 0,
+      codeBlockWidth: 0,
+      codeBlockFullWidth: false,
+      codeBlockWrap: false,
+      codeBlockPlainColor: false,
       codeMaxHeight: 0,
       density: 'normal',
       hideDisclaimer: false,
@@ -119,7 +123,7 @@
     ['small', '辅助文字', 9, 24],
     ['table', '表格文字', 9, 24],
     ['code', '行内代码', 8, 24],
-    ['codeBlock', '代码块', 8, 24]
+    ['codeBlock', '代码块', 8, 28]
   ];
 
   const COLOR_FIELDS = [
@@ -297,6 +301,45 @@
         quote: pair('#b57614', '#d79921'),
         rule: pair('#d5c4a1', '#504945')
       }
+    }
+  ];
+
+  const CODE_BLOCK_PRESETS = [
+    {
+      id: 'claudeLight',
+      label: 'Claude 暖纸',
+      swatches: ['#f4f1ea', '#c96442'],
+      colors: { codeBlockBg: pair('#f4f1ea', '#f4f1ea'), codeBlockText: pair('#2b2a27', '#2b2a27'), codeBanner: pair('#7a756b', '#7a756b'), comment: pair('#6e695f', '#6e695f') }
+    },
+    {
+      id: 'claudeDark',
+      label: 'Claude 深炭',
+      swatches: ['#1e1d1b', '#d97757'],
+      colors: { codeBlockBg: pair('#1e1d1b', '#1e1d1b'), codeBlockText: pair('#e5e0d8', '#e5e0d8'), codeBanner: pair('#c97a5c', '#c97a5c'), comment: pair('#8c867a', '#8c867a') }
+    },
+    {
+      id: 'githubLight',
+      label: 'GitHub 浅色',
+      swatches: ['#f6f8fa', '#0969da'],
+      colors: { codeBlockBg: pair('#f6f8fa', '#f6f8fa'), codeBlockText: pair('#1f2328', '#1f2328'), codeBanner: pair('#57606a', '#57606a'), comment: pair('#6e7781', '#6e7781') }
+    },
+    {
+      id: 'githubDark',
+      label: 'GitHub 深色',
+      swatches: ['#161b22', '#4493f8'],
+      colors: { codeBlockBg: pair('#161b22', '#161b22'), codeBlockText: pair('#e6edf3', '#e6edf3'), codeBanner: pair('#8b949e', '#8b949e'), comment: pair('#8b949e', '#8b949e') }
+    },
+    {
+      id: 'oneDark',
+      label: 'One Dark',
+      swatches: ['#282c34', '#61afef'],
+      colors: { codeBlockBg: pair('#282c34', '#282c34'), codeBlockText: pair('#abb2bf', '#abb2bf'), codeBanner: pair('#61afef', '#61afef'), comment: pair('#5c6370', '#5c6370') }
+    },
+    {
+      id: 'catppuccin',
+      label: 'Catppuccin',
+      swatches: ['#1e1e2e', '#cba6f7'],
+      colors: { codeBlockBg: pair('#1e1e2e', '#1e1e2e'), codeBlockText: pair('#cdd6f4', '#cdd6f4'), codeBanner: pair('#cba6f7', '#cba6f7'), comment: pair('#7f849c', '#7f849c') }
     }
   ];
 
@@ -520,6 +563,10 @@
       if ('responseMaxWidth' in g) out.gemini.responseMaxWidth = integer(g.responseMaxWidth, 0, 2400, 0);
       if ('fullWidth' in g) out.gemini.fullWidth = Boolean(g.fullWidth);
       if ('inputMaxWidth' in g) out.gemini.inputMaxWidth = integer(g.inputMaxWidth, 0, 2400, 0);
+      if ('codeBlockWidth' in g) out.gemini.codeBlockWidth = integer(g.codeBlockWidth, 0, 2400, 0);
+      if ('codeBlockFullWidth' in g) out.gemini.codeBlockFullWidth = Boolean(g.codeBlockFullWidth);
+      if ('codeBlockWrap' in g) out.gemini.codeBlockWrap = Boolean(g.codeBlockWrap);
+      if ('codeBlockPlainColor' in g) out.gemini.codeBlockPlainColor = Boolean(g.codeBlockPlainColor);
       if ('codeMaxHeight' in g) out.gemini.codeMaxHeight = integer(g.codeMaxHeight, 0, 1400, 0);
       if (['compact', 'normal', 'relaxed'].includes(g.density)) out.gemini.density = g.density;
       for (const flag of [
@@ -579,21 +626,27 @@
   const MD_ROOT = ':is(.markdown,.markdown-main-panel,message-content,structured-content-container)';
   const MD_TEXT = `${MD_ROOT} :is(p,li,blockquote,dd,dt)`;
   const USER_TEXT = ':is(.query-text,.query-text-line)';
-  const CODE_PRE = ':is(code-block pre,code-block pre code,.markdown pre,.markdown pre code,.markdown-main-panel pre,.markdown-main-panel pre code)';
-  const INLINE_CODE = ':is(.markdown,.markdown-main-panel) :not(pre)>code';
+  const CODE_PRE = ':is([data-gfs-code-pre="1"],[data-gfs-code-pre="1"] code,code-block pre,code-block pre code,.code-block pre,.code-block pre code,.markdown pre,.markdown pre code,.markdown-main-panel pre,.markdown-main-panel pre code,message-content pre,message-content pre code,structured-content-container pre,structured-content-container pre code)';
+  const CODE_PRE_TOKENS = ':is([data-gfs-code-pre="1"],[data-gfs-code-pre="1"] code,[data-gfs-code-pre="1"] code span,code-block pre,code-block pre code,code-block pre code span,.code-block pre,.code-block pre code,.code-block pre code span,.markdown pre,.markdown pre code,.markdown pre code span,.markdown-main-panel pre,.markdown-main-panel pre code,.markdown-main-panel pre code span)';
+  const INLINE_CODE = ':is(.markdown,.markdown-main-panel,message-content,structured-content-container) :not(pre)>code';
   const CODE_ALL = `:is(${CODE_PRE},${INLINE_CODE})`;
-  const CODE_BANNER = ':is(.code-block-decoration,code-block .header-formatted)';
-  const CODE_COMMENT = 'pre :is(.hljs-comment,.hljs-quote,.token.comment)';
+  const CODE_CARD = ':is([data-gfs-code-card="1"],code-block,.code-block)';
+  const CODE_INNER = ':is([data-gfs-code-inner="1"],[data-gfs-code-pre="1"]:not([data-gfs-code-card="1"]),[data-gfs-code-pre="1"] code,code-block > div:not([data-gfs-code-card="1"]),.code-block > div:not([data-gfs-code-card="1"]),.code-block-internal-container:not([data-gfs-code-card="1"]),.formatted-code-block-internal-container:not([data-gfs-code-card="1"]),.code-container:not([data-gfs-code-card="1"]),code-block pre:not([data-gfs-code-card="1"]),code-block pre code,.code-block pre:not([data-gfs-code-card="1"]),.code-block pre code,.markdown pre:not([data-gfs-code-card="1"]),.markdown pre code,.markdown-main-panel pre:not([data-gfs-code-card="1"]),.markdown-main-panel pre code)';
+  const CODE_BANNER = ':is([data-gfs-code-header="1"],.code-block-decoration,code-block .header-formatted)';
+  const CODE_COMMENT = ':is([data-gfs-code-pre="1"],pre) :is(.hljs-comment,.hljs-quote,.token.comment)';
   const INPUT_EDITOR = ':is(rich-textarea .ql-editor,rich-textarea p,textarea,input[type="text"])';
   const CHAT_INPUT = ':is(rich-textarea .ql-editor,rich-textarea p,rich-textarea .ql-editor.ql-blank::before)';
 
-  function mdColorCss(colors, mode, syncLightFromDark) {
+  function mdColorCss(colors, mode, syncLightFromDark, plainCodeColor) {
     const val = key => {
       const direct = colorValue(colors[key], mode);
       if (direct) return direct;
       return mode === 'light' && syncLightFromDark ? colorValue(colors[key], 'dark') : '';
     };
     const rule = (selector, prop, color) => (color ? `${scope(selector, mode)}{${prop}:${color}!important;}` : '');
+    const codeBg = val('codeBlockBg');
+    const codeBanner = val('codeBanner');
+    const codeText = val('codeBlockText');
 
     return [
       rule(MD_ROOT, 'color', val('text')),
@@ -605,10 +658,11 @@
       rule(`${MD_ROOT} li::marker`, 'color', val('marker')),
       rule(INLINE_CODE, 'color', val('inlineCode')),
       rule(INLINE_CODE, 'background-color', val('inlineCodeBg')),
-      rule(CODE_BANNER, 'color', val('codeBanner')),
-      rule(`${CODE_BANNER} > span`, 'color', val('codeBanner')),
-      rule(':is(code-block pre,.markdown pre,.markdown-main-panel pre,.code-block-internal-container)', 'background-color', val('codeBlockBg')),
-      rule(CODE_PRE, 'color', val('codeBlockText')),
+      codeBanner ? `${scope(`:is(${CODE_BANNER},${CODE_BANNER} span,${CODE_BANNER} button,${CODE_BANNER} svg)`, mode)}{color:${codeBanner}!important;}` : '',
+      codeBg ? `${scope(CODE_CARD, mode)}{background:${codeBg}!important;background-color:${codeBg}!important;border-color:rgba(128,128,128,.22)!important;}` : '',
+      codeBg ? `${scope(CODE_INNER, mode)}{background:transparent!important;background-color:transparent!important;}` : '',
+      codeBg ? `${scope(CODE_BANNER, mode)}{background:rgba(128,128,128,.08)!important;background-color:rgba(128,128,128,.08)!important;border-bottom:1px solid rgba(128,128,128,.16)!important;}` : '',
+      codeText ? `${scope(plainCodeColor ? CODE_PRE_TOKENS : CODE_PRE, mode)}{color:${codeText}!important;}` : '',
       rule(CODE_COMMENT, 'color', val('comment')),
       rule(`${MD_ROOT} :is(table,th,td)`, 'border-color', val('tableBorder')),
       rule(`${MD_ROOT} blockquote`, 'border-left-color', val('quote')),
@@ -729,11 +783,11 @@
     applySize(`${MD_ROOT} :is(small,.caption,.footnote)`, sizes.small);
     applySize(`${MD_ROOT} :is(table,th,td)`, sizes.table);
     applySize(INLINE_CODE, sizes.code);
-    applySize(CODE_PRE, sizes.codeBlock);
+    applySize(CODE_PRE_TOKENS, sizes.codeBlock);
 
     if (md.lineHeight) rules.push(`html:root body ${MD_TEXT}{line-height:${md.lineHeight}!important;}`);
     if (md.headingLineHeight) rules.push(`html:root body ${MD_ROOT} :is(h1,h2,h3,h4,h5,h6){line-height:${md.headingLineHeight}!important;}`);
-    if (md.codeLineHeight) rules.push(`html:root body ${CODE_PRE}{line-height:${md.codeLineHeight}!important;}`);
+    if (md.codeLineHeight) rules.push(`html:root body ${CODE_PRE_TOKENS}{line-height:${md.codeLineHeight}!important;}`);
 
     // Code font + CJK unicode-range override (same technique as agy-font-studio)
     const baseCodeFamily = md.codeFamily || state.codeFamily || 'ui-monospace,monospace';
@@ -750,8 +804,8 @@
     }
 
     // 5. Markdown 15-item Light/Dark colors
-    const lightMd = mdColorCss(md.colors, 'light', md.syncLightFromDark);
-    const darkMd = mdColorCss(md.colors, 'dark', false);
+    const lightMd = mdColorCss(md.colors, 'light', md.syncLightFromDark, g.codeBlockPlainColor);
+    const darkMd = mdColorCss(md.colors, 'dark', false, g.codeBlockPlainColor);
     if (lightMd) rules.push(lightMd);
     if (darkMd) rules.push(darkMd);
 
@@ -764,6 +818,9 @@
 
     const turnW = g.fullWidth ? fullExpr : (turnPx ? toClamped(turnPx) : '');
     const respW = g.fullWidth ? fullExpr : (respPx ? toClamped(respPx) : (chatPx ? toClamped(chatPx) : ''));
+    const codeW = g.codeBlockFullWidth
+      ? fullExpr
+      : (g.codeBlockWidth ? toClamped(g.codeBlockWidth) : (respW || ''));
     const inputW = g.inputMaxWidth
       ? toClamped(g.inputMaxWidth)
       : (g.fullWidth ? fullExpr : (chatPx ? toClamped(chatPx) : ''));
@@ -771,6 +828,7 @@
     const widthVars = [
       turnW ? `--gfs-turn-w:${turnW};` : '',
       respW ? `--gfs-resp-w:${respW};` : '',
+      codeW ? `--gfs-code-w:${codeW};` : '',
       inputW ? `--gfs-input-w:${inputW};` : ''
     ].join('');
     if (widthVars) {
@@ -809,7 +867,22 @@
         `html:root body ${MD_ROOT} :is(h1,h2,h3,h4,h5,h6,hr,code-block,.code-block,.code-block-internal-container,iframe){width:100%!important;}`
       );
       rules.push(
-        'html:root body :is(model-response,response-container,.response-container,structured-content-container,message-content) :is(code-block,.code-block,.code-block-internal-container,iframe){max-width:var(--gfs-resp-w)!important;width:100%!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+        'html:root body :is(model-response,response-container,.response-container,structured-content-container,message-content) :is([data-gfs-code-card="1"],code-block,.code-block,.code-block-internal-container,.formatted-code-block-internal-container,iframe){max-width:var(--gfs-code-w,var(--gfs-resp-w))!important;width:100%!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+      );
+    }
+
+    if (codeW) {
+      rules.push(
+        'html:root body :is([data-gfs-code-card="1"],code-block,.code-block){max-width:min(100%,var(--gfs-code-w))!important;width:min(100%,var(--gfs-code-w))!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+      );
+      rules.push(
+        'html:root body :is([data-gfs-code-inner="1"],[data-gfs-code-pre="1"],[data-gfs-code-header="1"],code-block > div,.code-block > div,.code-block-internal-container,.formatted-code-block-internal-container,.code-container,code-block pre,.code-block pre){max-width:100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;}'
+      );
+    }
+
+    if (g.codeBlockWrap) {
+      rules.push(
+        `html:root body ${CODE_PRE}{white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:anywhere!important;}`
       );
     }
 
@@ -825,7 +898,7 @@
 
     if (g.codeMaxHeight) {
       rules.push(
-        `html:root body :is(code-block pre,.markdown pre,.markdown-main-panel pre){max-height:${g.codeMaxHeight}px!important;overflow-y:auto!important;}`
+        `html:root body :is([data-gfs-code-pre="1"],code-block pre,.code-block pre,.markdown pre,.markdown-main-panel pre){max-height:${g.codeMaxHeight}px!important;overflow-y:auto!important;}`
       );
     }
 
@@ -988,6 +1061,7 @@
     MD_SIZES,
     COLOR_FIELDS,
     MD_COLOR_PRESETS,
+    CODE_BLOCK_PRESETS,
     GEMINI_COLOR_FIELDS,
     cleanFamily,
     cleanCustomCss,
