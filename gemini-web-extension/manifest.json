@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Gemini 字体与排版 · AGY Font Studio",
   "short_name": "Gemini排版",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "homepage_url": "https://github.com/aaqqll/agy-font-studio",
   "minimum_chrome_version": "116",
   "description": "兼容 AGY Font Studio 配置的纯本地 Gemini Web 样式美化插件：自定义字体、字号、字重、Markdown 15 项浅深色配色（含 Claude / GitHub / Notion / Catppuccin / Tokyo Night / Nord / Gruvbox 一键预设与自定义备份）、更纱黑体代码注释与阅读版心宽度。零联网、不触碰页面交互与账号数据。",

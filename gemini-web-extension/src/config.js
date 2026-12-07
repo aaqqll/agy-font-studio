@@ -24,6 +24,7 @@
   const DEFAULTS = {
     version: 1,
     enabled: true,
+    longSessionOptimize: true,
     updatedAt: 0,
     textFamily: STACK.userSarasaSans,
     codeFamily: STACK.userJetBrains,
@@ -463,6 +464,7 @@
     const src = upgradeLegacy(raw);
     const out = clone(DEFAULTS);
     out.enabled = src.enabled !== false;
+    out.longSessionOptimize = src.longSessionOptimize !== false;
     out.updatedAt = integer(src.updatedAt, 0, Number.MAX_SAFE_INTEGER, 0);
 
     for (const key of ['textFamily', 'codeFamily', 'terminalFamily']) {
@@ -886,6 +888,10 @@
     const darkGem = geminiColorCss(g.colors, 'dark');
     if (lightGem) rules.push(lightGem);
     if (darkGem) rules.push(darkGem);
+
+    if (state.longSessionOptimize) {
+      rules.push('html:root body :is(infinite-scroller,.chat-history) > .conversation-container:not(:nth-last-child(-n+3)){content-visibility:auto;contain-intrinsic-size:auto 480px;}');
+    }
 
     // 8. User custom CSS (local-only, sanitized)
     if (g.customCss && g.customCss.trim()) {

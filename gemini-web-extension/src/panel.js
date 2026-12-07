@@ -240,8 +240,9 @@
     return activeTab === 'all' || activeTab === sectionKey;
   }
 
-  function render() {
-    const scrollY = hostAdapter?.getScroll ? hostAdapter.getScroll() : window.scrollY;
+  function render(opts) {
+    const resetScroll = Boolean(opts && opts.resetScroll);
+    const scrollY = resetScroll ? 0 : (hostAdapter?.getScroll ? hostAdapter.getScroll() : window.scrollY);
     const prevDetailsOpen = Boolean(root.querySelector('#gfs-css-details')?.open);
     const g = state.gemini;
     const md = state.md;
@@ -249,9 +250,10 @@
     const tabs = [
       ['all', '全部'],
       ['gemini', 'Gemini 布局'],
-      ['global', '字体字号'],
-      ['markdown', 'Markdown 配色'],
-      ['sync', '同步与 CSS']
+      ['global', '全局设置'],
+      ['markdown', 'Markdown 设置'],
+      ['colors', '配色'],
+      ['sync', '性能与高级']
     ];
 
     const presets = [
@@ -341,9 +343,7 @@
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.hideDisclaimer" ${g.hideDisclaimer ? 'checked' : ''}> 隐藏底部免责声明</label>
             <label class="gfs-check"><input type="checkbox" data-flag="gemini.hideUpgrade" ${g.hideUpgrade ? 'checked' : ''}> 隐藏升级推广按钮</label>
           </div>
-          <div style="margin-top:10px">
-            ${colorRows(g.colors, 'gemini', cfg.GEMINI_COLOR_FIELDS)}
-          </div>
+          ${activeTab === 'all' ? `<div style="margin-top:10px">${colorRows(g.colors, 'gemini', cfg.GEMINI_COLOR_FIELDS)}</div>` : ''}
         </section>` : ''}
 
         ${show('global') ? `
@@ -359,9 +359,7 @@
           ${weightRow('常规字重', 'base')}
           ${weightRow('强调字重', 'strong')}
           ${weightRow('标题字重', 'heading')}
-          <div style="margin-top:8px">
-            ${colorRows(state.colors, 'global', cfg.COLOR_FIELDS.filter(r => ['text', 'secondary', 'link'].includes(r[0])))}
-          </div>
+          ${activeTab === 'all' ? `<div style="margin-top:8px">${colorRows(state.colors, 'global', cfg.COLOR_FIELDS.filter(r => ['text', 'secondary', 'link'].includes(r[0])))}</div>` : ''}
         </section>` : ''}
 
         ${show('markdown') ? `
@@ -378,8 +376,9 @@
           ${rangeRow('Markdown 正文行高', '覆盖全局行高；0 = 跟随', md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.04)}
           ${rangeRow('Markdown 标题行高', '0 = 跟随原生', md.headingLineHeight, 1, 2.4, 'md.headingLineHeight', '', 0.04)}
           ${rangeRow('代码块行高', '0 = 跟随原生', md.codeLineHeight, 1, 2.4, 'md.codeLineHeight', '', 0.04)}
-        </section>
+        </section>` : ''}
 
+        ${show('colors') ? `
         <section class="gfs-card">
           <h2>Markdown 15 项浅深色配色</h2>
           <p class="gfs-intro">一键套用主流风格配色，或在下方自定义微调（切换预设时自动备份你的自定义配色）。</p>
@@ -389,11 +388,22 @@
             <button type="button" class="gfs-btn" data-copy-dark-to-light>深色 → 浅色一键覆盖</button>
           </div>
           ${colorRows(md.colors, 'md', cfg.COLOR_FIELDS)}
-        </section>` : ''}
+        </section>
+        ${activeTab === 'colors' ? `
+        <section class="gfs-card">
+          <h2>全局文字与页面底色</h2>
+          <p class="gfs-intro">浅色与深色独立；留空跟随 Gemini 原生主题。</p>
+          ${colorRows(state.colors, 'global', cfg.COLOR_FIELDS.filter(r => ['text', 'secondary', 'link'].includes(r[0])))}
+          <div style="margin-top:10px">${colorRows(g.colors, 'gemini', cfg.GEMINI_COLOR_FIELDS)}</div>
+        </section>` : ''}` : ''}
 
         ${show('sync') ? `
         <section class="gfs-card">
-          <h2>配置同步（AGY Font Studio 互通）与高级 CSS</h2>
+          <h2>性能与高级</h2>
+          <div class="gfs-row" style="border-top:0;padding-top:2px;margin-bottom:8px">
+            <div class="gfs-label"><strong>长会话渲染优化</strong><small>对视口外历史轮次启用 content-visibility: auto（保护末尾 3 轮），改善多轮长会话滚动流畅度。</small></div>
+            <div class="gfs-control"><label class="gfs-check" style="margin:0"><input type="checkbox" data-flag="longSessionOptimize" ${state.longSessionOptimize ? 'checked' : ''}> ${state.longSessionOptimize ? '已开启' : '已关闭'}</label></div>
+          </div>
           <p class="gfs-intro">可直接导入 <code>agy-font-studio</code> 的 <code>settings.json</code> 或你的 <code>font.json</code>；导出的 JSON 也可直接导回 Antigravity。</p>
           <div class="gfs-actions">
             <button type="button" class="gfs-btn gfs-btn-primary" data-import>导入 AGY / 备份 JSON</button>
@@ -429,8 +439,9 @@
 
     root.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (activeTab === btn.dataset.tab) return;
         activeTab = btn.dataset.tab;
-        render();
+        render({ resetScroll: true });
       });
     });
 

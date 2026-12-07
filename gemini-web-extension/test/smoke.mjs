@@ -144,6 +144,13 @@ const panelSrc = fs.readFileSync(path.join(root, 'src/panel.js'), 'utf8');
 assert.match(panelSrc, /data-md-color-preset/, 'panel.js should render Markdown color preset chips');
 assert.match(panelSrc, /自定义/, 'panel.js should include Custom preset chip');
 
+// 8c. Long-session content-visibility optimization (default ON) & aligned category tabs
+assert.equal(def.longSessionOptimize, true, 'longSessionOptimize should default to true');
+assert.match(css, /\.conversation-container:not\(:nth-last-child\(-n\+3\)\)\{content-visibility:auto;contain-intrinsic-size:auto 480px;\}/);
+assert.doesNotMatch(cfg.buildCss({ ...def, longSessionOptimize: false }), /content-visibility:auto/);
+assert.match(panelSrc, /\['colors', '配色'\]/, 'panel.js should include dedicated colors tab');
+assert.match(panelSrc, /data-flag="longSessionOptimize"/, 'panel.js should render longSessionOptimize toggle');
+
 // 9. Verify icons exist
 for (const icon of ['assets/icon16.png', 'assets/icon48.png', 'assets/icon128.png']) {
   const p = path.join(root, icon);
