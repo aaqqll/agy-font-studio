@@ -48,7 +48,7 @@ ${configSrc.trim()}
   const STYLE_ID = 'gemini-font-studio-style';
   const PANEL_CSS = ${JSON.stringify(panelCss)};
   const STOP_TAGS = new Set([
-    'BODY', 'HTML', 'MAIN', 'ARTICLE', 'SECTION',
+    'BODY', 'HTML', 'MAIN',
     'MESSAGE-CONTENT', 'MODEL-RESPONSE', 'RESPONSE-CONTAINER',
     'PRESENTED-RESPONSE-CONTAINER', 'STRUCTURED-CONTENT-CONTAINER',
     'USER-QUERY', 'CHAT-WINDOW', 'INFINITE-SCROLLER'
@@ -57,6 +57,7 @@ ${configSrc.trim()}
     'markdown', 'markdown-main-panel', 'conversation-container',
     'response-content', 'response-container-content', 'model-response-text'
   ];
+  const SKIP_ANCESTOR_TAGS = new Set(['LI', 'UL', 'OL', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'SPAN', 'A', 'P']);
   const listeners = new Set();
   let currentCss = '';
   let markTimer = 0;
@@ -81,8 +82,9 @@ ${configSrc.trim()}
       const chain = [];
       let cur = pre.parentElement;
       let depth = 0;
-      while (cur && depth < 5 && !isStopBoundary(cur)) {
-        if (cur.querySelector('p,h1,h2,h3,h4,ul,ol,table,blockquote')) break;
+      while (cur && depth < 8 && !isStopBoundary(cur)) {
+        const insideCodeBlock = Boolean(cur.closest && cur.closest('code-block'));
+        if (!insideCodeBlock && cur.querySelector('p,h1,h2,h3,h4,ul,ol,table,blockquote')) break;
         if (cur.querySelectorAll('pre').length !== 1) break;
         chain.push(cur);
         card = cur;
@@ -100,6 +102,16 @@ ${configSrc.trim()}
             child.setAttribute('data-gfs-code-header', '1');
           }
         }
+      }
+      let wrap = card.parentElement;
+      let wDepth = 0;
+      while (wrap && wDepth < 8 && !isStopBoundary(wrap)) {
+        if (!SKIP_ANCESTOR_TAGS.has(wrap.tagName)) {
+          const singleCodeOnly = wrap.querySelectorAll('pre').length === 1 && !wrap.querySelector('p,h1,h2,h3,h4,ul,ol,table,blockquote');
+          wrap.setAttribute(singleCodeOnly ? 'data-gfs-code-wrap' : 'data-gfs-code-ancestor', '1');
+        }
+        wrap = wrap.parentElement;
+        wDepth++;
       }
     }
     const cards = document.querySelectorAll('[data-gfs-code-card="1"],[data-gfs-code-inner="1"]');

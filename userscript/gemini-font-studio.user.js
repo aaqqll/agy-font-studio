@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini 字体与排版 · AGY Font Studio
 // @namespace    https://github.com/aaqqll/agy-font-studio
-// @version      1.2.4
+// @version      1.2.5
 // @description  纯本地 Gemini Web 字体、Markdown 15 项浅深色配色（含 Claude / GitHub / Notion / Catppuccin / Tokyo Night / Nord / Gruvbox 预设与自定义备份）与宽屏排版美化，支持从 GitHub 云端自动更新
 // @author       aaqqll
 // @homepageURL  https://github.com/aaqqll/agy-font-studio
@@ -846,8 +846,8 @@
     const turnW = g.fullWidth ? fullExpr : (turnPx ? toClamped(turnPx) : '');
     const respW = g.fullWidth ? fullExpr : (respPx ? toClamped(respPx) : (chatPx ? toClamped(chatPx) : ''));
     const codeW = g.codeBlockFullWidth
-      ? fullExpr
-      : (g.codeBlockWidth ? toClamped(g.codeBlockWidth) : (respW || ''));
+      ? '100%'
+      : (g.codeBlockWidth ? `min(${g.codeBlockWidth}px, 100%)` : (respW ? '100%' : ''));
     const inputW = g.inputMaxWidth
       ? toClamped(g.inputMaxWidth)
       : (g.fullWidth ? fullExpr : (chatPx ? toClamped(chatPx) : ''));
@@ -900,10 +900,19 @@
 
     if (codeW) {
       rules.push(
-        'html:root body :is([data-gfs-code-card="1"],code-block,.code-block){max-width:min(100%,var(--gfs-code-w))!important;width:min(100%,var(--gfs-code-w))!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+        'html:root:root:root body [data-gfs-code-wrap="1"]{max-width:100%!important;max-inline-size:100%!important;width:100%!important;inline-size:100%!important;min-width:0!important;flex-basis:auto!important;box-sizing:border-box!important;}'
       );
       rules.push(
-        'html:root body :is([data-gfs-code-inner="1"],[data-gfs-code-pre="1"],[data-gfs-code-header="1"],code-block > div,.code-block > div,.code-block-internal-container,.formatted-code-block-internal-container,.code-container,code-block pre,.code-block pre){max-width:100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;}'
+        'html:root:root:root body [data-gfs-code-ancestor="1"]{max-width:100%!important;max-inline-size:100%!important;min-width:0!important;box-sizing:border-box!important;}'
+      );
+      rules.push(
+        'html:root:root:root body :is([data-gfs-code-card="1"],code-block,.code-block){max-width:min(100%,var(--gfs-code-w))!important;max-inline-size:min(100%,var(--gfs-code-w))!important;width:min(100%,var(--gfs-code-w))!important;inline-size:min(100%,var(--gfs-code-w))!important;min-width:0!important;flex-basis:auto!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+      );
+      rules.push(
+        'html:root:root:root body :is([data-gfs-code-inner="1"],[data-gfs-code-pre="1"],[data-gfs-code-header="1"],code-block > div,.code-block > div,.code-block-internal-container,.formatted-code-block-internal-container,.code-container,code-block pre,.code-block pre){max-width:100%!important;max-inline-size:100%!important;width:100%!important;inline-size:100%!important;min-width:0!important;box-sizing:border-box!important;}'
+      );
+      rules.push(
+        'html:root:root:root body :is([data-gfs-code-pre="1"] > code,code-block pre > code,.code-block pre > code){max-width:none!important;max-inline-size:none!important;box-sizing:border-box!important;}'
       );
     }
 
@@ -1114,7 +1123,7 @@
   const STYLE_ID = 'gemini-font-studio-style';
   const PANEL_CSS = ":root, :host {\n  color-scheme: light dark;\n  --bg: #f6f7f9;\n  --surface: #ffffff;\n  --surface-2: #eef0f4;\n  --fg: #181a1f;\n  --muted: #5d6472;\n  --border: rgba(24, 26, 31, 0.12);\n  --accent: #4c6ef5;\n  --accent-fg: #ffffff;\n  --sage: #3f8a4b;\n  --radius: 12px;\n}\n\n@media (prefers-color-scheme: dark) {\n  :root, :host {\n    --bg: #121417;\n    --surface: #1a1d22;\n    --surface-2: #242830;\n    --fg: #e7eaf0;\n    --muted: #96a0b0;\n    --border: rgba(255, 255, 255, 0.11);\n    --accent: #7aab69;\n    --accent-fg: #0e140d;\n    --sage: #7aab69;\n  }\n}\n\n* {\n  box-sizing: border-box;\n}\n\nhtml, body {\n  margin: 0;\n  padding: 0;\n  background: var(--bg);\n  color: var(--fg);\n  font: 13px/1.55 system-ui, -apple-system, 'Segoe UI', 'Sarasa Gothic SC', 'Microsoft YaHei', sans-serif;\n  -webkit-font-smoothing: antialiased;\n}\n\nbutton, input, select, textarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\n.gfs-shell {\n  max-width: 900px;\n  margin: 0 auto;\n  padding: 0 14px 36px;\n}\n\n/* Sticky Top Bar */\n.gfs-topbar {\n  position: sticky;\n  top: 0;\n  z-index: 20;\n  background: color-mix(in srgb, var(--bg) 92%, transparent);\n  backdrop-filter: blur(10px);\n  padding: 12px 0 10px;\n  border-bottom: 1px solid var(--border);\n  margin-bottom: 12px;\n}\n\n.gfs-head-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n}\n\n.gfs-brand {\n  min-width: 0;\n}\n\n.gfs-brand h1 {\n  margin: 0;\n  font-size: 16px;\n  font-weight: 700;\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.gfs-badge {\n  font-size: 10px;\n  font-weight: 600;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--sage) 18%, transparent);\n  color: var(--sage);\n  border: 1px solid color-mix(in srgb, var(--sage) 32%, transparent);\n}\n\n.gfs-subtitle {\n  margin: 2px 0 0;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n/* Toggle Switch */\n.gfs-switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  font-size: 12px;\n  font-weight: 600;\n  white-space: nowrap;\n  user-select: none;\n  cursor: pointer;\n}\n\n.gfs-switch input {\n  appearance: none;\n  width: 38px;\n  height: 22px;\n  border-radius: 999px;\n  background: var(--surface-2);\n  border: 1px solid var(--border);\n  position: relative;\n  transition: background 0.18s;\n  cursor: pointer;\n  margin: 0;\n}\n\n.gfs-switch input::after {\n  content: '';\n  position: absolute;\n  top: 2px;\n  left: 2px;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  background: var(--muted);\n  transition: transform 0.18s, background 0.18s;\n}\n\n.gfs-switch input:checked {\n  background: var(--accent);\n  border-color: transparent;\n}\n\n.gfs-switch input:checked::after {\n  transform: translateX(16px);\n  background: var(--accent-fg);\n}\n\n/* Tabs */\n.gfs-tabs {\n  display: flex;\n  gap: 6px;\n  margin-top: 10px;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n\n.gfs-tabs::-webkit-scrollbar {\n  display: none;\n}\n\n.gfs-tab {\n  border: 1px solid var(--border);\n  background: var(--surface);\n  border-radius: 999px;\n  padding: 4px 11px;\n  font-size: 11.5px;\n  white-space: nowrap;\n  transition: background 0.15s, border-color 0.15s;\n}\n\n.gfs-tab.active {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n/* Presets */\n.gfs-presets,\n.gfs-width-pills {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin-bottom: 12px;\n}\n\n.gfs-width-pills {\n  margin-bottom: 8px;\n}\n\n.gfs-btn, .gfs-chip, .gfs-reset {\n  border: 1px solid var(--border);\n  background: var(--surface);\n  border-radius: 8px;\n  padding: 6px 10px;\n  font-size: 11.5px;\n  transition: filter 0.15s, border-color 0.15s;\n}\n\n.gfs-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.gfs-swatch {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n}\n\n.gfs-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 999px;\n  border: 1px solid rgba(128, 128, 128, 0.35);\n}\n\n.gfs-color-presets {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  margin: 0 0 12px;\n}\n\n.gfs-btn:hover, .gfs-chip:hover, .gfs-reset:hover {\n  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));\n}\n\n.gfs-btn-primary {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n.gfs-reset {\n  padding: 4px 8px;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n/* Preview Card */\n.gfs-preview-wrap {\n  border: 1px solid var(--border);\n  border-radius: var(--radius);\n  overflow: hidden;\n  margin-bottom: 14px;\n  background: var(--surface);\n}\n\n.gfs-preview-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 7px 12px;\n  border-bottom: 1px solid var(--border);\n  font-size: 11px;\n  color: var(--muted);\n  background: var(--surface-2);\n}\n\n.gfs-preview-modes {\n  display: flex;\n  gap: 4px;\n}\n\n.gfs-preview-modes button {\n  border: 1px solid var(--border);\n  background: transparent;\n  border-radius: 6px;\n  padding: 2px 8px;\n  font-size: 11px;\n}\n\n.gfs-preview-modes button.active {\n  background: var(--accent);\n  color: var(--accent-fg);\n  border-color: transparent;\n  font-weight: 600;\n}\n\n.gfs-preview-box {\n  padding: 14px 16px;\n  overflow: auto;\n  transition: background 0.15s, color 0.15s;\n}\n\n.gfs-preview-box.is-dark {\n  background: #131314;\n  color: #e3e3e3;\n}\n\n.gfs-preview-box.is-light {\n  background: #ffffff;\n  color: #1f1f1f;\n}\n\n.gfs-preview-box h2 {\n  margin: 0 0 6px;\n}\n\n.gfs-preview-box p {\n  margin: 6px 0;\n}\n\n.gfs-preview-box :not(pre) > code {\n  padding: 1px 5px;\n  border-radius: 4px;\n}\n\n.gfs-preview-box pre code {\n  padding: 0;\n  border-radius: 0;\n  background: transparent;\n}\n\n.gfs-preview-box blockquote {\n  margin: 8px 0;\n  padding: 6px 12px;\n  border-left: 3px solid #888;\n  border-radius: 0 6px 6px 0;\n  background: rgba(128, 128, 128, 0.08);\n}\n\n.gfs-preview-code {\n  border-radius: 8px;\n  overflow: hidden;\n  border: 1px solid rgba(128, 128, 128, 0.22);\n  margin: 8px 0 6px;\n}\n\n.gfs-preview-banner {\n  padding: 4px 10px;\n  font-size: 11px;\n  font-weight: 600;\n  background: rgba(128, 128, 128, 0.14);\n}\n\n.gfs-preview-box pre {\n  margin: 0;\n  padding: 10px 12px;\n  overflow: auto;\n}\n\n.gfs-preview-box hr {\n  border: 0;\n  height: 1px;\n  margin: 10px 0 4px;\n  background: rgba(128, 128, 128, 0.35);\n}\n\n/* Cards / Sections */\n.gfs-card {\n  background: var(--surface);\n  border: 1px solid var(--border);\n  border-radius: var(--radius);\n  padding: 14px;\n  margin-bottom: 12px;\n}\n\n.gfs-card h2 {\n  margin: 0 0 4px;\n  font-size: 14px;\n  font-weight: 700;\n}\n\n.gfs-intro {\n  margin: 0 0 10px;\n  font-size: 11.5px;\n  color: var(--muted);\n}\n\n.gfs-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 9px 0;\n  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);\n}\n\n.gfs-row:first-of-type {\n  border-top: 0;\n}\n\n.gfs-label {\n  flex: 1;\n  min-width: 110px;\n}\n\n.gfs-label strong {\n  display: block;\n  font-size: 12.5px;\n  font-weight: 600;\n}\n\n.gfs-label small {\n  display: block;\n  margin-top: 2px;\n  font-size: 11px;\n  color: var(--muted);\n}\n\n.gfs-control {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 6px;\n  flex-wrap: wrap;\n  max-width: 64%;\n}\n\n.gfs-control input[type=\"text\"],\n.gfs-control select {\n  width: 210px;\n  max-width: 100%;\n  border: 1px solid var(--border);\n  border-radius: 7px;\n  background: var(--bg);\n  padding: 5px 8px;\n  font-size: 12px;\n}\n\n.gfs-control input[type=\"range\"] {\n  width: 120px;\n  accent-color: var(--accent);\n}\n\n.gfs-val {\n  min-width: 48px;\n  text-align: right;\n  font-size: 11.5px;\n  font-variant-numeric: tabular-nums;\n  color: var(--muted);\n}\n\n/* Checkboxes Grid */\n.gfs-checks {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));\n  gap: 8px;\n  padding: 8px 0 4px;\n}\n\n.gfs-check {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  padding: 7px 9px;\n  border-radius: 8px;\n  border: 1px solid var(--border);\n  background: var(--bg);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n.gfs-check input {\n  margin: 0;\n  accent-color: var(--accent);\n}\n\n/* Color Grid */\n.gfs-color-head,\n.gfs-color-row {\n  display: grid;\n  grid-template-columns: minmax(90px, 1fr) 1fr 1fr;\n  gap: 8px;\n  align-items: center;\n  padding: 7px 0;\n  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);\n}\n\n.gfs-color-head {\n  border-top: 0;\n  font-size: 11px;\n  color: var(--muted);\n  padding-bottom: 4px;\n}\n\n.gfs-color-row label {\n  font-size: 12px;\n}\n\n.gfs-color-cell {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n\n.gfs-mode-tag {\n  display: none;\n  font-size: 10.5px;\n  font-weight: 600;\n  color: var(--muted);\n  flex-shrink: 0;\n}\n\n.gfs-color-cell input[type=\"color\"] {\n  width: 24px;\n  height: 24px;\n  padding: 1px;\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  background: transparent;\n  flex-shrink: 0;\n}\n\n.gfs-color-cell input[type=\"text\"] {\n  width: 68px;\n  min-width: 0;\n  flex: 1 1 56px;\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  background: var(--bg);\n  padding: 4px 5px;\n  font: 11px ui-monospace, monospace;\n}\n\n.gfs-color-cell .gfs-reset {\n  flex-shrink: 0;\n  padding: 4px 6px;\n}\n\n/* Actions, Textarea, CSS output */\n.gfs-actions {\n  display: flex;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.gfs-textarea {\n  width: 100%;\n  min-height: 110px;\n  margin-top: 8px;\n  padding: 9px 10px;\n  border: 1px solid var(--border);\n  border-radius: 8px;\n  background: var(--bg);\n  font: 11.5px/1.5 ui-monospace, Consolas, monospace;\n  resize: vertical;\n}\n\n.gfs-css-pre {\n  white-space: pre-wrap;\n  word-break: break-all;\n  max-height: 260px;\n  overflow: auto;\n  padding: 10px;\n  border-radius: 8px;\n  background: var(--bg);\n  border: 1px solid var(--border);\n  font: 11px/1.5 ui-monospace, Consolas, monospace;\n}\n\n.gfs-toast {\n  position: fixed;\n  left: 50%;\n  bottom: 14px;\n  transform: translateX(-50%);\n  padding: 7px 14px;\n  border-radius: 999px;\n  background: var(--fg);\n  color: var(--bg);\n  font-size: 12px;\n  font-weight: 600;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.18s;\n  z-index: 50;\n}\n\n.gfs-toast.show {\n  opacity: 1;\n}\n\n.gfs-note {\n  font-size: 11px;\n  color: var(--muted);\n  margin: 8px 0 0;\n  line-height: 1.55;\n}\n\n/* Narrow Side Panel layout adaptation */\n@media (max-width: 520px) {\n  .gfs-row {\n    flex-direction: column;\n    align-items: stretch;\n  }\n  .gfs-control {\n    max-width: 100%;\n    justify-content: flex-start;\n  }\n  .gfs-control input[type=\"text\"],\n  .gfs-control select {\n    width: 100%;\n  }\n  .gfs-color-head {\n    display: none;\n  }\n  .gfs-color-row {\n    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n    gap: 6px;\n  }\n  .gfs-color-row label {\n    grid-column: 1 / -1;\n    font-weight: 600;\n  }\n  .gfs-mode-tag {\n    display: inline-block;\n  }\n}\n";
   const STOP_TAGS = new Set([
-    'BODY', 'HTML', 'MAIN', 'ARTICLE', 'SECTION',
+    'BODY', 'HTML', 'MAIN',
     'MESSAGE-CONTENT', 'MODEL-RESPONSE', 'RESPONSE-CONTAINER',
     'PRESENTED-RESPONSE-CONTAINER', 'STRUCTURED-CONTENT-CONTAINER',
     'USER-QUERY', 'CHAT-WINDOW', 'INFINITE-SCROLLER'
@@ -1123,6 +1132,7 @@
     'markdown', 'markdown-main-panel', 'conversation-container',
     'response-content', 'response-container-content', 'model-response-text'
   ];
+  const SKIP_ANCESTOR_TAGS = new Set(['LI', 'UL', 'OL', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'SPAN', 'A', 'P']);
   const listeners = new Set();
   let currentCss = '';
   let markTimer = 0;
@@ -1147,8 +1157,9 @@
       const chain = [];
       let cur = pre.parentElement;
       let depth = 0;
-      while (cur && depth < 5 && !isStopBoundary(cur)) {
-        if (cur.querySelector('p,h1,h2,h3,h4,ul,ol,table,blockquote')) break;
+      while (cur && depth < 8 && !isStopBoundary(cur)) {
+        const insideCodeBlock = Boolean(cur.closest && cur.closest('code-block'));
+        if (!insideCodeBlock && cur.querySelector('p,h1,h2,h3,h4,ul,ol,table,blockquote')) break;
         if (cur.querySelectorAll('pre').length !== 1) break;
         chain.push(cur);
         card = cur;
@@ -1166,6 +1177,16 @@
             child.setAttribute('data-gfs-code-header', '1');
           }
         }
+      }
+      let wrap = card.parentElement;
+      let wDepth = 0;
+      while (wrap && wDepth < 8 && !isStopBoundary(wrap)) {
+        if (!SKIP_ANCESTOR_TAGS.has(wrap.tagName)) {
+          const singleCodeOnly = wrap.querySelectorAll('pre').length === 1 && !wrap.querySelector('p,h1,h2,h3,h4,ul,ol,table,blockquote');
+          wrap.setAttribute(singleCodeOnly ? 'data-gfs-code-wrap' : 'data-gfs-code-ancestor', '1');
+        }
+        wrap = wrap.parentElement;
+        wDepth++;
       }
     }
     const cards = document.querySelectorAll('[data-gfs-code-card="1"],[data-gfs-code-inner="1"]');
@@ -2091,7 +2112,7 @@
       btnEl.type = 'button';
       btnEl.id = 'gfs-userscript-btn';
       btnEl.textContent = 'Aa 排版';
-      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.4)';
+      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.5)';
       btnEl.style.cssText = 'position:fixed;right:18px;bottom:84px;z-index:2147483645;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 14px;background:#1e1f22;color:#f2efe9;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;opacity:.88;transition:opacity .15s,transform .15s;';
       btnEl.addEventListener('mouseenter', () => { btnEl.style.opacity = '1'; btnEl.style.transform = 'translateY(-1px)'; });
       btnEl.addEventListener('mouseleave', () => { btnEl.style.opacity = '.88'; btnEl.style.transform = ''; });
@@ -2115,7 +2136,7 @@
       const bar = document.createElement('div');
       bar.className = 'gfs-drawer-bar';
       const titleSpan = document.createElement('span');
-      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.4（GitHub 云端版）';
+      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.5（GitHub 云端版）';
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'gfs-drawer-close';

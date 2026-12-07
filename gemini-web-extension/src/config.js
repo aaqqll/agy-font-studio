@@ -819,8 +819,8 @@
     const turnW = g.fullWidth ? fullExpr : (turnPx ? toClamped(turnPx) : '');
     const respW = g.fullWidth ? fullExpr : (respPx ? toClamped(respPx) : (chatPx ? toClamped(chatPx) : ''));
     const codeW = g.codeBlockFullWidth
-      ? fullExpr
-      : (g.codeBlockWidth ? toClamped(g.codeBlockWidth) : (respW || ''));
+      ? '100%'
+      : (g.codeBlockWidth ? `min(${g.codeBlockWidth}px, 100%)` : (respW ? '100%' : ''));
     const inputW = g.inputMaxWidth
       ? toClamped(g.inputMaxWidth)
       : (g.fullWidth ? fullExpr : (chatPx ? toClamped(chatPx) : ''));
@@ -873,10 +873,19 @@
 
     if (codeW) {
       rules.push(
-        'html:root body :is([data-gfs-code-card="1"],code-block,.code-block){max-width:min(100%,var(--gfs-code-w))!important;width:min(100%,var(--gfs-code-w))!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+        'html:root:root:root body [data-gfs-code-wrap="1"]{max-width:100%!important;max-inline-size:100%!important;width:100%!important;inline-size:100%!important;min-width:0!important;flex-basis:auto!important;box-sizing:border-box!important;}'
       );
       rules.push(
-        'html:root body :is([data-gfs-code-inner="1"],[data-gfs-code-pre="1"],[data-gfs-code-header="1"],code-block > div,.code-block > div,.code-block-internal-container,.formatted-code-block-internal-container,.code-container,code-block pre,.code-block pre){max-width:100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;}'
+        'html:root:root:root body [data-gfs-code-ancestor="1"]{max-width:100%!important;max-inline-size:100%!important;min-width:0!important;box-sizing:border-box!important;}'
+      );
+      rules.push(
+        'html:root:root:root body :is([data-gfs-code-card="1"],code-block,.code-block){max-width:min(100%,var(--gfs-code-w))!important;max-inline-size:min(100%,var(--gfs-code-w))!important;width:min(100%,var(--gfs-code-w))!important;inline-size:min(100%,var(--gfs-code-w))!important;min-width:0!important;flex-basis:auto!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}'
+      );
+      rules.push(
+        'html:root:root:root body :is([data-gfs-code-inner="1"],[data-gfs-code-pre="1"],[data-gfs-code-header="1"],code-block > div,.code-block > div,.code-block-internal-container,.formatted-code-block-internal-container,.code-container,code-block pre,.code-block pre){max-width:100%!important;max-inline-size:100%!important;width:100%!important;inline-size:100%!important;min-width:0!important;box-sizing:border-box!important;}'
+      );
+      rules.push(
+        'html:root:root:root body :is([data-gfs-code-pre="1"] > code,code-block pre > code,.code-block pre > code){max-width:none!important;max-inline-size:none!important;box-sizing:border-box!important;}'
       );
     }
 

@@ -4,6 +4,7 @@ export function createFontStudioApp(root, adapter) {
   const TABS = [
     ['all', '全部'],
     ['global', '全局设置'],
+    ['ui', '顶栏与侧栏'],
     ['markdown', 'Markdown 设置'],
     ['colors', '配色'],
     ['advanced', '性能与高级']
@@ -29,11 +30,11 @@ export function createFontStudioApp(root, adapter) {
     .afs-chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px}.afs-chip:hover,.afs-small:hover{filter:brightness(1.12)}
     .afs-chip{display:inline-flex;align-items:center;gap:6px}.afs-swatch{display:inline-flex;gap:2px;align-items:center}.afs-dot{width:8px;height:8px;border-radius:999px;border:1px solid rgba(128,128,128,.35)}
     .afs-color-presets{margin:0 0 14px}
-    .afs-section{border-top:1px solid var(--border,rgba(128,128,128,.22));padding:18px 0}.afs-section h2{font-size:15px;margin:0 0 5px}.afs-intro{font-size:12px;color:var(--muted-foreground,#888);margin:0 0 12px;line-height:1.6}
+    .afs-section{border-top:1px solid var(--border,rgba(128,128,128,.22));padding:18px 0}.afs-section h2{font-size:15px;margin:0 0 5px}.afs-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}.afs-section-head h2{margin:0}.afs-intro{font-size:12px;color:var(--muted-foreground,#888);margin:0 0 12px;line-height:1.6}
     .afs-row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--border,rgba(128,128,128,.2)) 55%,transparent)}
     .afs-label{flex:1;min-width:150px}.afs-label strong{display:block;font-size:13px;font-weight:500}.afs-label small{display:block;margin-top:3px;font-size:11px;line-height:1.5;color:var(--muted-foreground,#888)}
     .afs-control{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;max-width:62%}.afs-control input[type=text],.afs-control select{width:230px;max-width:100%;border:1px solid var(--border,rgba(128,128,128,.3));border-radius:7px;background:var(--background,#111);color:inherit;padding:7px 9px;font-size:12px}
-    .afs-control input[type=range]{width:150px;accent-color:var(--primary,#6d5dfc)}.afs-value{min-width:48px;text-align:right;font-size:12px;color:var(--muted-foreground,#888)}
+    .afs-control input[type=range]{width:150px;accent-color:var(--primary,#6d5dfc)}.afs-value{min-width:48px;text-align:right;font-size:12px;color:var(--muted-foreground,#888)}.afs-num{width:64px;border:1px solid var(--border,rgba(128,128,128,.3));border-radius:7px;background:var(--background,#111);color:inherit;padding:5px 7px;font-size:12px;text-align:right}.afs-unit{font-size:12px;color:var(--muted-foreground,#888)}.afs-dimmed{opacity:.55}
     .afs-color{display:grid;grid-template-columns:minmax(120px,1fr) 1fr 1fr;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--border,rgba(128,128,128,.2)) 55%,transparent)}
     .afs-color label{font-size:12px}.afs-color-control{display:flex;align-items:center;gap:6px}.afs-color-control input[type=color]{width:30px;height:28px;padding:1px;border:1px solid var(--border,#555);border-radius:6px;background:transparent}.afs-color-control input[type=text]{width:78px;border:1px solid var(--border,#555);border-radius:6px;background:var(--background,#111);color:inherit;padding:5px;font:11px ui-monospace,monospace}
     .afs-preview{border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;padding:18px;margin:12px 0 20px;background:var(--card,var(--background,rgba(128,128,128,.05)));overflow:auto}.afs-preview h2{margin:0 0 8px}.afs-preview p{line-height:1.75}.afs-preview :not(pre)>code{padding:2px 5px;border-radius:4px;background:var(--secondary,rgba(128,128,128,.12))}.afs-preview pre{padding:12px;border-radius:8px;overflow:auto;background:var(--secondary,rgba(128,128,128,.12))}.afs-preview pre code{padding:0;border-radius:0;background:transparent}.afs-preview blockquote{margin:10px 0;padding-left:12px;border-left:3px solid var(--border,#888)}
@@ -56,6 +57,7 @@ export function createFontStudioApp(root, adapter) {
   };
   const patch = value => save({ ...state, ...value });
   const patchMd = value => save({ ...state, md: { ...state.md, ...value } });
+  const patchUi = value => save({ ...state, ui: { ...state.ui, ...value } });
   const follow = value => value ? String(value) : '跟随';
   const selected = (a, b) => a === b ? ' selected' : '';
 
@@ -66,6 +68,12 @@ export function createFontStudioApp(root, adapter) {
   }
   function rangeRow(label, desc, value, min, max, action, unit = 'px', step = 1) {
     return `<div class="afs-row"><div class="afs-label"><strong>${label}</strong><small>${desc}</small></div><div class="afs-control"><input type="range" min="0" max="${max}" step="${step}" value="${value}" data-range="${action}" data-min="${min}"><span class="afs-value">${value ? value + unit : '跟随'}</span><button class="afs-reset" data-reset-range="${action}">重置</button></div></div>`;
+  }
+  function uiRangeRow(label, desc, value, min, max, key, step = 1, unit = 'px') {
+    return `<div class="afs-row"><div class="afs-label"><strong>${label}</strong><small>${desc}</small></div><div class="afs-control"><input type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-ui-range="${key}"><input type="number" class="afs-num" min="${min}" max="${max}" step="${step}" value="${value}" data-ui-num="${key}"><span class="afs-unit">${unit}</span><button type="button" class="afs-reset" data-reset-ui-key="${key}">重置</button></div></div>`;
+  }
+  function toggleRow(label, desc, checked, path) {
+    return `<div class="afs-row"><div class="afs-label"><strong>${label}</strong><small>${desc}</small></div><div class="afs-control"><label class="afs-toggle"><input type="checkbox" data-toggle="${path}"${checked ? ' checked' : ''}><span>${checked ? '已开启' : '已关闭'}</span></label></div></div>`;
   }
   function weightRow(label, key) {
     return `<div class="afs-row"><div class="afs-label"><strong>${label}</strong></div><div class="afs-control"><select data-weight="${key}">${[100,200,300,400,500,600,700,800,900].map(w => `<option value="${w}"${selected(state.weights[key], w)}>${w}</option>`).join('')}</select></div></div>`;
@@ -129,11 +137,14 @@ export function createFontStudioApp(root, adapter) {
     const prevDetailsOpen = Boolean(page.querySelector('details')?.open);
     const show = key => activeTab === 'all' || activeTab === key;
     const showFontPresets = activeTab === 'all' || activeTab === 'global' || activeTab === 'markdown';
-    const showPreview = activeTab !== 'advanced';
+    const showPreview = activeTab !== 'advanced' && activeTab !== 'ui';
     const tabsHtml = `<nav class="afs-tabs" role="tablist" aria-label="设置分类">${TABS.map(([id, label]) => `<button type="button" role="tab" aria-selected="${activeTab === id ? 'true' : 'false'}" class="afs-tab${activeTab === id ? ' is-active' : ''}" data-tab="${id}">${label}</button>`).join('')}</nav>`;
     const fontPresetsHtml = showFontPresets ? `<div class="afs-chips">${[['anthropic','Anthropic 衬线'],['sans','系统无衬线'],['serif','中文宋体'],['kai','霞鹜文楷'],['mono','全等宽'],['native','原生字体'],['reset','恢复插件默认']].map(row => `<button class="afs-chip${row[0] === 'reset' ? ' afs-primary' : ''}" data-preset="${row[0]}">${row[1]}</button>`).join('')}</div>` : '';
     const globalFontsHtml = `<section class="afs-section"><h2>全局字体族</h2><p class="afs-intro">作用于 Antigravity 界面与对话；留空则保留客户端内置字体。</p>${familyRow('正文字体', '界面与普通文字', state.textFamily, 'textFamily')}${familyRow('代码字体', '行内代码、代码块和编辑器', state.codeFamily, 'codeFamily', true)}${familyRow('终端字体', '集成终端', state.terminalFamily, 'terminalFamily', true)}</section>
       <section class="afs-section"><h2>字号、字重与行高</h2>${rangeRow('正文字号', 'AI 输出正文；0 = 跟随客户端', state.textSize, 10, 32, 'textSize')}${rangeRow('代码字号', '代码与代码块；0 = 跟随客户端', state.codeSize, 8, 24, 'codeSize')}${rangeRow('终端字号', '0 = 跟随客户端', state.terminalSize, 10, 28, 'terminalSize')}${rangeRow('界面缩放', '整体界面比例，100% = 原始大小', Math.round(state.uiScale * 100), 85, 130, 'uiScale', '%')}${weightRow('常规字重', 'base')}${weightRow('强调字重', 'strong')}${weightRow('标题字重', 'heading')}${rangeRow('正文行高', '倍数；0 = 跟随客户端', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.05)}</section>`;
+    const ui = state.ui;
+    const uiWeightOptions = [[400, '400（常规 Regular）'], [500, '500（中等 Medium，推荐）'], [600, '600（半粗 SemiBold）']];
+    const uiChromeHtml = `<section class="afs-section" data-section="ui"><div class="afs-section-head"><h2>顶栏与侧栏 UI 排版</h2><button type="button" class="afs-small" data-reset-ui>恢复默认</button></div><p class="afs-intro">统一顶栏菜单与左侧边栏（导航、插件列表、项目标题、会话行、底部设置）的字号、行高、字重与间距；脱离 Obsidian Prism 亦可独立生效，并保护折叠栏、收纳缩进与快捷键角标。</p>${toggleRow('启用顶栏与侧栏 UI 排版', '关闭后不再注入任何顶栏与左侧边栏样式规则', ui.enabled, 'ui.enabled')}<div class="${ui.enabled ? '' : 'afs-dimmed'}">${uiRangeRow('统一字号', '顶栏菜单与左侧栏全部主条目（11–18px，默认 13px）', ui.fontSize, 11, 18, 'fontSize', 0.5)}${uiRangeRow('统一行高', '顶栏与侧栏主条目行高（14–28px，默认 18px）', ui.lineHeight, 14, 28, 'lineHeight', 0.5)}${uiRangeRow('侧栏条目高度', '导航项、插件项与底部设置行高盒（22–40px，默认 30px）', ui.itemHeight, 22, 40, 'itemHeight', 1)}<div class="afs-row"><div class="afs-label"><strong>统一字重</strong><small>消除切换选中会话时中文字体在 Regular 与 SemiBold 间跳变</small></div><div class="afs-control"><select data-ui-weight>${uiWeightOptions.map(([w, label]) => `<option value="${w}"${selected(ui.fontWeight, w)}>${label}</option>`).join('')}</select></div></div>${uiRangeRow('插件分组标题字号', '「插件」分组标题字号，字重 600（10–16px，默认 11.5px）', ui.sectionHeaderSize, 10, 16, 'sectionHeaderSize', 0.5)}${toggleRow('收紧导航与插件区间距', '将导航区与插件区条目间距收紧至 1px，并平衡导航 / 插件 / 项目垂直间距', ui.tightSpacing, 'ui.tightSpacing')}${toggleRow('联动 Obsidian Prism 紧凑侧栏', '开启「紧凑侧栏间距」时自动收紧顶栏、侧栏字号、行高与条目高度', ui.compactSync, 'ui.compactSync')}</div></section>`;
     const globalColorsHtml = `<section class="afs-section"><h2>全局文字颜色</h2><p class="afs-intro">浅色与深色独立；留空跟随 Antigravity 主题。</p>${colorRows(state.colors, 'global')}</section>`;
     const mdTypographyHtml = `<section class="afs-section"><h2>Markdown 字体</h2><p class="afs-intro">这些项目只影响 AI 输出的 Markdown，不改设置面板。</p>${familyRow('Markdown 正文字体', '留空 = 跟随全局正文字体', state.md.family, 'md.family')}${familyRow('Markdown 代码字体', '留空 = 跟随全局代码字体', state.md.codeFamily, 'md.codeFamily', true)}${familyRow('代码注释字体', '仅 //、/* */ 等注释 token；默认更纱黑体', state.md.commentFamily, 'md.commentFamily', true)}${familyRow('代码中文字体', '通过 unicode-range 只替换汉字，保留拉丁代码字体', state.md.cjkFamily, 'md.cjkFamily', true)}</section>
       <section class="afs-section"><h2>Markdown 独立字号与行高</h2>${MD_SIZES.map(([key, label, min, max]) => rangeRow(label, '0 = 跟随全局或客户端', state.md.sizes[key] || 0, min, max, 'md.sizes.' + key)).join('')}${rangeRow('Markdown 正文行高', '覆盖全局正文行高', state.md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.05)}${rangeRow('Markdown 标题行高', '0 = 跟随客户端', state.md.headingLineHeight, 1, 2.4, 'md.headingLineHeight', '', 0.05)}${rangeRow('代码块行高', '0 = 跟随客户端', state.md.codeLineHeight, 1, 2.4, 'md.codeLineHeight', '', 0.05)}</section>`;
@@ -142,13 +153,14 @@ export function createFontStudioApp(root, adapter) {
     const sectionsHtml = activeTab === 'colors'
       ? mdColorsHtml + globalColorsHtml
       : (show('global') ? globalFontsHtml : '') +
+        (show('ui') ? uiChromeHtml : '') +
         (activeTab === 'all' ? globalColorsHtml : '') +
         (show('markdown') ? mdTypographyHtml : '') +
         (activeTab === 'all' ? mdColorsHtml : '') +
         (show('advanced') ? advancedHtml : '');
     page.className = adapter.native ? 'afs-backdrop' : 'afs-sidecar';
     const contentClass = adapter.native ? 'afs-window' : '';
-    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><div class="afs-sticky"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.2.6</span></h1><p>一个入口管理全局字体、字重、字号、颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header>${tabsHtml}</div>${fontPresetsHtml}${showPreview ? previewHtml() : ''}${sectionsHtml}</main></div>`;
+    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><div class="afs-sticky"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.2.7</span></h1><p>一个入口管理全局字体、顶栏与侧栏 UI、字重字号颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header>${tabsHtml}</div>${fontPresetsHtml}${showPreview ? previewHtml() : ''}${sectionsHtml}</main></div>`;
     bind();
     if (prevDetailsOpen) { const details = page.querySelector('details'); if (details) details.open = true; }
     const nextWin = page.querySelector('.afs-window');
@@ -202,6 +214,17 @@ export function createFontStudioApp(root, adapter) {
       setPath(path, value);
     }));
     page.querySelectorAll('[data-reset-range]').forEach(el => el.addEventListener('click', () => setPath(el.dataset.resetRange, el.dataset.resetRange === 'uiScale' ? 1 : 0)));
+    page.querySelector('[data-reset-ui]')?.addEventListener('click', () => patchUi(clone(DEFAULTS.ui)));
+    page.querySelectorAll('[data-ui-range]').forEach(el => {
+      el.addEventListener('input', () => {
+        const pair = page.querySelector(`[data-ui-num="${el.dataset.uiRange}"]`);
+        if (pair) pair.value = el.value;
+      });
+      el.addEventListener('change', () => patchUi({ [el.dataset.uiRange]: Number(el.value) }));
+    });
+    page.querySelectorAll('[data-ui-num]').forEach(el => el.addEventListener('change', () => patchUi({ [el.dataset.uiNum]: Number(el.value) })));
+    page.querySelectorAll('[data-reset-ui-key]').forEach(el => el.addEventListener('click', () => patchUi({ [el.dataset.resetUiKey]: DEFAULTS.ui[el.dataset.resetUiKey] })));
+    page.querySelector('[data-ui-weight]')?.addEventListener('change', el => patchUi({ fontWeight: Number(el.target.value) }));
     page.querySelectorAll('[data-weight]').forEach(el => el.addEventListener('change', () => patch({ weights: { ...state.weights, [el.dataset.weight]: Number(el.value) } })));
     const setColor = (spec, value) => {
       const [scope, key, mode] = spec.split(':');

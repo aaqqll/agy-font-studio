@@ -161,6 +161,8 @@ const cbCss = cfg.buildCss({
   gemini: { ...def.gemini, codeBlockWidth: 1100, codeBlockWrap: true, codeBlockPlainColor: true }
 });
 assert.match(cbCss, /--gfs-code-w:min\(1100px/, 'Should emit independent --gfs-code-w var');
+assert.match(cbCss, /html:root:root:root body \[data-gfs-code-wrap="1"\]\{max-width:100%!important;max-inline-size:100%!important;width:100%!important;/);
+assert.match(cbCss, /html:root:root:root body \[data-gfs-code-ancestor="1"\]\{max-width:100%!important;max-inline-size:100%!important;/);
 assert.match(cbCss, /\[data-gfs-code-card="1"\][^\n]*width:min\(100%,var\(--gfs-code-w\)\)!important/);
 assert.match(cbCss, /\[data-gfs-code-card="1"\][^\n]*background:#f4f1ea!important/);
 assert.match(cbCss, /\[data-gfs-code-pre="1"\]:not\(\[data-gfs-code-card="1"\]\)[^\n]*background:transparent!important/);
@@ -171,6 +173,17 @@ assert.match(panelSrc, /data-code-width-preset/, 'panel.js should render code bl
 assert.match(panelSrc, /data-code-preset/, 'panel.js should render code block color presets');
 const contentSrc = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8');
 assert.match(contentSrc, /data-gfs-code-card/, 'content.js should mark code block cards');
+assert.match(contentSrc, /data-gfs-code-wrap/, 'content.js should unclamp outer code block wrappers');
+
+// 8e. Backward compatibility when importing AGY settings JSON containing Antigravity-only `ui` group
+const importedWithUi = cfg.importConfig({
+  version: 1,
+  enabled: true,
+  textSize: 18,
+  ui: { enabled: true, fontSize: 13, lineHeight: 18, itemHeight: 30, fontWeight: 500, sectionHeaderSize: 11.5, tightSpacing: true, compactSync: true }
+}, def);
+assert.equal(importedWithUi.textSize, 18, 'Importing AGY JSON with ui group should preserve typography settings');
+assert.doesNotMatch(cfg.buildCss(importedWithUi), /title-menu-bar-item|sidebar-navigation-items/, 'Gemini Web CSS must never emit Antigravity sidebar UI rules');
 
 // 9. Verify icons exist
 for (const icon of ['assets/icon16.png', 'assets/icon48.png', 'assets/icon128.png']) {
