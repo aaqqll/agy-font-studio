@@ -148,7 +148,7 @@ export function createFontStudioApp(root, adapter) {
         (show('advanced') ? advancedHtml : '');
     page.className = adapter.native ? 'afs-backdrop' : 'afs-sidecar';
     const contentClass = adapter.native ? 'afs-window' : '';
-    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><div class="afs-sticky"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.2.4</span></h1><p>一个入口管理全局字体、字重、字号、颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header>${tabsHtml}</div>${fontPresetsHtml}${showPreview ? previewHtml() : ''}${sectionsHtml}</main></div>`;
+    page.innerHTML = `<div class="${contentClass}"><main class="afs-content"><div class="afs-sticky"><header class="afs-header"><div class="afs-title"><h1>字体与排版 <span class="afs-status">Antigravity · v0.2.5</span></h1><p>一个入口管理全局字体、字重、字号、颜色，以及 Markdown 和代码块的独立排版。所有修改即时生效。</p></div>${adapter.native ? '<button class="afs-close" data-close title="关闭">×</button>' : '<button class="afs-small" data-refresh>重新注入</button>'}</header>${tabsHtml}</div>${fontPresetsHtml}${showPreview ? previewHtml() : ''}${sectionsHtml}</main></div>`;
     bind();
     if (prevDetailsOpen) { const details = page.querySelector('details'); if (details) details.open = true; }
     const nextWin = page.querySelector('.afs-window');

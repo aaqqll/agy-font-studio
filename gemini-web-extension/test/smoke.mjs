@@ -150,6 +150,9 @@ assert.match(css, /\.conversation-container:not\(:nth-last-child\(-n\+3\)\)\{con
 assert.doesNotMatch(cfg.buildCss({ ...def, longSessionOptimize: false }), /content-visibility:auto/);
 assert.match(panelSrc, /\['colors', '配色'\]/, 'panel.js should include dedicated colors tab');
 assert.match(panelSrc, /data-flag="longSessionOptimize"/, 'panel.js should render longSessionOptimize toggle');
+assert.match(css, /rich-textarea \.ql-editor[^\n]*font-size:20px!important/, 'Should sync Gemini Web chat input font size with conversation body size');
+const mdBaseWebCss = cfg.buildCss({ ...def, textSize: 16, md: { ...def.md, sizes: { ...def.md.sizes, base: 22 } } });
+assert.match(mdBaseWebCss, /rich-textarea \.ql-editor[^\n]*font-size:22px!important/, 'md.sizes.base should override synced Gemini Web user bubble & input font size');
 
 // 9. Verify icons exist
 for (const icon of ['assets/icon16.png', 'assets/icon48.png', 'assets/icon128.png']) {

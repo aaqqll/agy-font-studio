@@ -585,6 +585,7 @@
   const CODE_BANNER = ':is(.code-block-decoration,code-block .header-formatted)';
   const CODE_COMMENT = 'pre :is(.hljs-comment,.hljs-quote,.token.comment)';
   const INPUT_EDITOR = ':is(rich-textarea .ql-editor,rich-textarea p,textarea,input[type="text"])';
+  const CHAT_INPUT = ':is(rich-textarea .ql-editor,rich-textarea p,rich-textarea .ql-editor.ql-blank::before)';
 
   function mdColorCss(colors, mode, syncLightFromDark) {
     const val = key => {
@@ -717,6 +718,13 @@
       if (px) rules.push(`html:root body ${sel}{font-size:${px}px!important;}`);
     };
     applySize(MD_TEXT, sizes.base);
+    const chatBodySize = sizes.base || state.textSize;
+    const chatBodyLh = md.lineHeight || state.lineHeight;
+    if (chatBodySize) {
+      rules.push(`html:root body :is(${USER_TEXT},${CHAT_INPUT}){font-size:${chatBodySize}px!important;line-height:${chatBodyLh || 1.55}!important;}`);
+    } else if (chatBodyLh) {
+      rules.push(`html:root body :is(${USER_TEXT},${CHAT_INPUT}){line-height:${chatBodyLh}!important;}`);
+    }
     for (const h of ['h1', 'h2', 'h3', 'h4']) applySize(`${MD_ROOT} ${h}`, sizes[h]);
     applySize(`${MD_ROOT} :is(small,.caption,.footnote)`, sizes.small);
     applySize(`${MD_ROOT} :is(table,th,td)`, sizes.table);

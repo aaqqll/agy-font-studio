@@ -77,4 +77,8 @@ ok('disabling longSessionOptimize omits content-visibility rule', !buildCss({ lo
 ok('generated CSS avoids slow [class*=] substring attribute selectors', !buildCss({ colors: { secondary: { light: '#555', dark: '#aaa' } } }).includes('[class*='));
 ok('ui renders longSessionOptimize toggle', uiSrc.includes('data-toggle="longSessionOptimize"'));
 ok('ui renders sticky category tabs', uiSrc.includes('class="afs-tabs"') && uiSrc.includes("['global', '全局设置']") && uiSrc.includes("['markdown', 'Markdown 设置']") && uiSrc.includes("['colors', '配色']") && uiSrc.includes("['advanced', '性能与高级']"));
+const syncedSizeCss = buildCss({ textSize: 18 });
+ok('textSize syncs to user message bubble and lexical chat input', syncedSizeCss.includes('[data-testid="user-message-content"]') && syncedSizeCss.includes('[data-lexical-editor="true"]') && syncedSizeCss.includes('[data-lexical-placeholder="true"]') && syncedSizeCss.includes('font-size:18px!important;line-height:1.55!important'));
+const syncedMdBaseCss = buildCss({ textSize: 16, md: { sizes: { base: 20 } } });
+ok('md.sizes.base overrides synced user bubble and input font size', syncedMdBaseCss.includes('[data-lexical-editor="true"]') && syncedMdBaseCss.includes('font-size:20px!important'));
 console.log(`\nPASS: ${passed} checks`);

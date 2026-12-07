@@ -315,6 +315,7 @@ function colorDeclarations(colors, mode) {
 }
 
 const MD_ROOT = ':is([data-markdown-root],[data-testid="agent-response"] .markdown-body,[data-testid="agent-response"] .prose)';
+const USER_AND_INPUT = ':is([data-testid="user-message-content"],[data-testid="user-message-content"] > div,[data-chat-mention-drop-target] [data-lexical-editor="true"],[data-chat-mention-drop-target] [data-lexical-editor="true"] :is(p,span,li),[data-lexical-editor="true"],[data-lexical-editor="true"] :is(p,span,li),[data-lexical-placeholder="true"],[data-lexical-placeholder="true"]::before)';
 const CODE_ROOT = `:is(${MD_ROOT} pre,${MD_ROOT} code,.md-code-block,[data-testid="agent-response"] pre,[data-testid="agent-response"] code)`;
 const INLINE_CODE = `:is(${MD_ROOT} :not(pre)>code,[data-testid="agent-response"] :not(pre)>code)`;
 const ICON_EXCLUDE = ':not(.codicon,.codicon *,.google-symbols,.google-symbols *,.material-symbols-outlined,.material-symbols-outlined *,.material-symbols-rounded,.material-symbols-rounded *,.material-symbols-sharp,.material-symbols-sharp *,.xterm,.xterm *)';
@@ -372,6 +373,13 @@ export function buildCss(raw) {
   const md = state.md;
   if (md.family) rules.push(`html:root body ${MD_ROOT}{font-family:${md.family}!important;font-variation-settings:normal!important;}`);
   const sizes = md.sizes;
+  const chatBodySize = sizes.base || state.textSize;
+  const chatBodyLh = md.lineHeight || state.lineHeight;
+  if (chatBodySize) {
+    rules.push(`html:root:root:root body ${USER_AND_INPUT}{font-size:${chatBodySize}px!important;line-height:${chatBodyLh || 1.55}!important;}`);
+  } else if (chatBodyLh) {
+    rules.push(`html:root:root:root body ${USER_AND_INPUT}{line-height:${chatBodyLh}!important;}`);
+  }
   const applySize = (selector, value) => { if (value) rules.push(`html:root body ${selector}{font-size:${value}px!important;}`); };
   applySize(`${MD_ROOT} :is(p,li,blockquote)`, sizes.base);
   for (const h of ['h1', 'h2', 'h3', 'h4']) applySize(`${MD_ROOT} ${h}`, sizes[h]);

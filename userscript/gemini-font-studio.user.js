@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini 字体与排版 · AGY Font Studio
 // @namespace    https://github.com/aaqqll/agy-font-studio
-// @version      1.2.2
+// @version      1.2.3
 // @description  纯本地 Gemini Web 字体、Markdown 15 项浅深色配色（含 Claude / GitHub / Notion / Catppuccin / Tokyo Night / Nord / Gruvbox 预设与自定义备份）与宽屏排版美化，支持从 GitHub 云端自动更新
 // @author       aaqqll
 // @homepageURL  https://github.com/aaqqll/agy-font-studio
@@ -612,6 +612,7 @@
   const CODE_BANNER = ':is(.code-block-decoration,code-block .header-formatted)';
   const CODE_COMMENT = 'pre :is(.hljs-comment,.hljs-quote,.token.comment)';
   const INPUT_EDITOR = ':is(rich-textarea .ql-editor,rich-textarea p,textarea,input[type="text"])';
+  const CHAT_INPUT = ':is(rich-textarea .ql-editor,rich-textarea p,rich-textarea .ql-editor.ql-blank::before)';
 
   function mdColorCss(colors, mode, syncLightFromDark) {
     const val = key => {
@@ -744,6 +745,13 @@
       if (px) rules.push(`html:root body ${sel}{font-size:${px}px!important;}`);
     };
     applySize(MD_TEXT, sizes.base);
+    const chatBodySize = sizes.base || state.textSize;
+    const chatBodyLh = md.lineHeight || state.lineHeight;
+    if (chatBodySize) {
+      rules.push(`html:root body :is(${USER_TEXT},${CHAT_INPUT}){font-size:${chatBodySize}px!important;line-height:${chatBodyLh || 1.55}!important;}`);
+    } else if (chatBodyLh) {
+      rules.push(`html:root body :is(${USER_TEXT},${CHAT_INPUT}){line-height:${chatBodyLh}!important;}`);
+    }
     for (const h of ['h1', 'h2', 'h3', 'h4']) applySize(`${MD_ROOT} ${h}`, sizes[h]);
     applySize(`${MD_ROOT} :is(small,.caption,.footnote)`, sizes.small);
     applySize(`${MD_ROOT} :is(table,th,td)`, sizes.table);
@@ -1860,7 +1868,7 @@
       btnEl.type = 'button';
       btnEl.id = 'gfs-userscript-btn';
       btnEl.textContent = 'Aa 排版';
-      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.2)';
+      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.3)';
       btnEl.style.cssText = 'position:fixed;right:18px;bottom:84px;z-index:2147483645;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 14px;background:#1e1f22;color:#f2efe9;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;opacity:.88;transition:opacity .15s,transform .15s;';
       btnEl.addEventListener('mouseenter', () => { btnEl.style.opacity = '1'; btnEl.style.transform = 'translateY(-1px)'; });
       btnEl.addEventListener('mouseleave', () => { btnEl.style.opacity = '.88'; btnEl.style.transform = ''; });
@@ -1884,7 +1892,7 @@
       const bar = document.createElement('div');
       bar.className = 'gfs-drawer-bar';
       const titleSpan = document.createElement('span');
-      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.2（GitHub 云端版）';
+      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.3（GitHub 云端版）';
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'gfs-drawer-close';
