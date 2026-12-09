@@ -185,6 +185,15 @@ const importedWithUi = cfg.importConfig({
 assert.equal(importedWithUi.textSize, 18, 'Importing AGY JSON with ui group should preserve typography settings');
 assert.doesNotMatch(cfg.buildCss(importedWithUi), /title-menu-bar-item|sidebar-navigation-items/, 'Gemini Web CSS must never emit Antigravity sidebar UI rules');
 
+// 8f. Body line-spacing & paragraph-spacing controls
+assert.equal(cfg.normalize({ paragraphSpacing: 2 }).paragraphSpacing, 4);
+assert.equal(cfg.normalize({ paragraphSpacing: 50 }).paragraphSpacing, 36);
+const paraWebCss = cfg.buildCss({ ...def, paragraphSpacing: 14, md: { ...def.md, paragraphSpacing: 20 } });
+assert.match(paraWebCss, /:is\(p,ul,ol,blockquote\)\{margin-top:0!important;margin-bottom:20px!important;\}/);
+assert.match(paraWebCss, /li \+ li\{margin-top:9px!important;\}/);
+assert.match(panelSrc, /'paragraphSpacing'/, 'panel.js should expose global paragraphSpacing control');
+assert.match(panelSrc, /'md\.paragraphSpacing'/, 'panel.js should expose Markdown paragraphSpacing control');
+
 // 9. Verify icons exist
 for (const icon of ['assets/icon16.png', 'assets/icon48.png', 'assets/icon128.png']) {
   const p = path.join(root, icon);

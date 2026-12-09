@@ -1,6 +1,6 @@
 {
   "name": "gemini-font-studio",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "private": true,
   "type": "commonjs",
   "description": "Zero-network Chrome MV3 extension for Gemini Web typography and Markdown styling",

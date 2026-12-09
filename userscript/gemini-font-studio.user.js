@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini 字体与排版 · AGY Font Studio
 // @namespace    https://github.com/aaqqll/agy-font-studio
-// @version      1.2.5
+// @version      1.2.6
 // @description  纯本地 Gemini Web 字体、Markdown 15 项浅深色配色（含 Claude / GitHub / Notion / Catppuccin / Tokyo Night / Nord / Gruvbox 预设与自定义备份）与宽屏排版美化，支持从 GitHub 云端自动更新
 // @author       aaqqll
 // @homepageURL  https://github.com/aaqqll/agy-font-studio
@@ -61,6 +61,7 @@
     terminalSize: 0,
     uiScale: 1,
     lineHeight: 1.72,
+    paragraphSpacing: 0,
     weights: { base: 400, strong: 600, heading: 700 },
     colors: {},
     md: {
@@ -76,6 +77,7 @@
         codeBlock: 18
       },
       lineHeight: 0,
+      paragraphSpacing: 0,
       headingLineHeight: 0,
       codeLineHeight: 0,
       syncLightFromDark: true,
@@ -545,6 +547,10 @@
     if ('terminalSize' in src) out.terminalSize = integer(src.terminalSize, 0, 28, 0);
     if ('uiScale' in src) out.uiScale = Math.round(number(src.uiScale, 0.85, 1.3, 1) * 100) / 100;
     if ('lineHeight' in src) out.lineHeight = Math.round(number(src.lineHeight, 0, 2.4, 0) * 100) / 100;
+    if ('paragraphSpacing' in src) {
+      const p = integer(src.paragraphSpacing, 0, 36, 0);
+      out.paragraphSpacing = p > 0 ? Math.max(4, p) : 0;
+    }
 
     if (isObj(src.weights)) {
       out.weights = {
@@ -565,6 +571,10 @@
       }
       for (const key of ['lineHeight', 'headingLineHeight', 'codeLineHeight']) {
         if (key in md) out.md[key] = Math.round(number(md[key], 0, 2.4, 0) * 100) / 100;
+      }
+      if ('paragraphSpacing' in md) {
+        const mp = integer(md.paragraphSpacing, 0, 36, 0);
+        out.md.paragraphSpacing = mp > 0 ? Math.max(4, mp) : 0;
       }
       if (isObj(md.sizes)) {
         out.md.sizes = {};
@@ -956,6 +966,14 @@
       rules.push(
         `html:root body ${MD_ROOT} blockquote{border-left-width:3px!important;border-left-style:solid!important;padding:8px 14px!important;border-radius:0 8px 8px 0!important;background:rgba(128,128,128,.07)!important;margin:10px 0!important;}`
       );
+    }
+
+    const paraGap = md.paragraphSpacing || state.paragraphSpacing;
+    if (paraGap) {
+      const liGap = Math.max(2, Math.round(paraGap * 0.45));
+      rules.push(`html:root:root body ${MD_ROOT} :is(p,ul,ol,blockquote){margin-top:0!important;margin-bottom:${paraGap}px!important;}`);
+      rules.push(`html:root:root body ${MD_ROOT} :is(p,ul,ol,blockquote):last-child{margin-bottom:0!important;}`);
+      rules.push(`html:root:root body ${MD_ROOT} li + li{margin-top:${liGap}px!important;}`);
     }
 
     if (g.enhanceTables) {
@@ -1562,6 +1580,8 @@
     const codeSize = md.sizes.code || state.codeSize || Math.max(12, baseSize - 2);
     const blockSize = md.sizes.codeBlock || state.codeSize || Math.max(12, baseSize - 2);
     const lh = md.lineHeight || state.lineHeight || 1.7;
+    const pGap = md.paragraphSpacing || state.paragraphSpacing;
+    const pStyle = pGap ? `margin:0 0 ${pGap}px 0` : 'margin:0 0 8px 0';
 
     const bg = getColor(g.colors, 'pageBg', m === 'dark' ? '#131314' : '#ffffff');
     const fg = getMdColor('text', getColor(state.colors, 'text', m === 'dark' ? '#e3e3e3' : '#1f1f1f'));
@@ -1580,7 +1600,8 @@
     return `
       <div class="gfs-preview-box is-${m}" style="background:${bg};color:${fg};font-family:${esc(textFam)};font-size:${Math.min(baseSize, 22)}px;line-height:${lh};font-weight:${state.weights.base}">
         <h2 style="font-size:${Math.min(h2Size, 26)}px;font-weight:${state.weights.heading};color:${heading}">Gemini 排版实时预览</h2>
-        <p>这是正文效果，包含 <strong style="font-weight:${state.weights.strong};color:${strong}">重点强调</strong>、<span style="color:${link};text-decoration:underline;text-underline-offset:2px">参考链接</span> 和 <code style="font-family:${esc(codeFam)};font-size:${Math.min(codeSize, 18)}px;color:${inlineCode};background:${inlineBg}">renderStyle()</code>。</p>
+        <p style="${pStyle}">这是正文效果，包含 <strong style="font-weight:${state.weights.strong};color:${strong}">重点强调</strong>、<span style="color:${link};text-decoration:underline;text-underline-offset:2px">参考链接</span> 和 <code style="font-family:${esc(codeFam)};font-size:${Math.min(codeSize, 18)}px;color:${inlineCode};background:${inlineBg}">renderStyle()</code>。</p>
+        <p style="${pStyle}">第二段正文用于实时预览行间距与段间距的阅读节奏。</p>
         <blockquote style="border-left-color:${quote}">引用块与中英文混排视觉参考。</blockquote>
         <div class="gfs-preview-code">
           <div class="gfs-preview-banner" style="color:${banner}">typescript · 代码块顶栏</div>
@@ -1734,9 +1755,11 @@
           ${familyRow('正文字体', '界面与普通对话文字', state.textFamily, 'textFamily', false)}
           ${familyRow('代码字体', '行内代码与默认代码块字体', state.codeFamily, 'codeFamily', true)}
           ${rangeRow('正文字号', '0 = 跟随 Gemini 原生', state.textSize, 10, 32, 'textSize', 'px', 1)}
-          ${rangeRow('代码字号', '0 = 跟随 Gemini 原生', state.codeSize, 8, 24, 'codeSize', 'px', 1)}
+          ${rangeRow('代码字号', '行内代码与默认代码块；0 = 跟随 Gemini 原生', state.codeSize, 8, 24, 'codeSize', 'px', 1)}
+          ${rangeRow('代码块字号', '独立控制代码块字体大小（8–28px）；0 = 跟随代码字号', md.sizes.codeBlock || 0, 8, 28, 'md.sizes.codeBlock', 'px', 1)}
           ${rangeRow('界面缩放', '整体页面比例，100% = 原始大小', Math.round(state.uiScale * 100), 85, 130, 'uiScale', '%', 1)}
-          ${rangeRow('正文行高', '倍数；0 = 跟随原生', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.04)}
+          ${rangeRow('正文行高（行间距）', '行内多行间距倍数；0 = 跟随原生', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.04)}
+          ${rangeRow('正文段间距', '相邻段落与列表块间距（px）；0 = 跟随原生', state.paragraphSpacing, 4, 36, 'paragraphSpacing', 'px', 1)}
           ${weightRow('常规字重', 'base')}
           ${weightRow('强调字重', 'strong')}
           ${weightRow('标题字重', 'heading')}
@@ -1754,7 +1777,8 @@
           ${cfg.MD_SIZES.map(([key, label, min, max]) =>
             rangeRow(label, '0 = 跟随全局或原生', md.sizes[key] || 0, min, max, `md.sizes.${key}`, 'px', 1)
           ).join('')}
-          ${rangeRow('Markdown 正文行高', '覆盖全局行高；0 = 跟随', md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.04)}
+          ${rangeRow('Markdown 正文行高（行间距）', '覆盖全局行间距；0 = 跟随', md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.04)}
+          ${rangeRow('Markdown 段间距', '覆盖全局段间距（px）；0 = 跟随全局或原生', md.paragraphSpacing, 4, 36, 'md.paragraphSpacing', 'px', 1)}
           ${rangeRow('Markdown 标题行高', '0 = 跟随原生', md.headingLineHeight, 1, 2.4, 'md.headingLineHeight', '', 0.04)}
           ${rangeRow('代码块行高', '0 = 跟随原生', md.codeLineHeight, 1, 2.4, 'md.codeLineHeight', '', 0.04)}
         </section>` : ''}
@@ -2112,7 +2136,7 @@
       btnEl.type = 'button';
       btnEl.id = 'gfs-userscript-btn';
       btnEl.textContent = 'Aa 排版';
-      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.5)';
+      btnEl.title = 'Gemini 字体与排版 · AGY Font Studio (v1.2.6)';
       btnEl.style.cssText = 'position:fixed;right:18px;bottom:84px;z-index:2147483645;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 14px;background:#1e1f22;color:#f2efe9;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;opacity:.88;transition:opacity .15s,transform .15s;';
       btnEl.addEventListener('mouseenter', () => { btnEl.style.opacity = '1'; btnEl.style.transform = 'translateY(-1px)'; });
       btnEl.addEventListener('mouseleave', () => { btnEl.style.opacity = '.88'; btnEl.style.transform = ''; });
@@ -2136,7 +2160,7 @@
       const bar = document.createElement('div');
       bar.className = 'gfs-drawer-bar';
       const titleSpan = document.createElement('span');
-      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.5（GitHub 云端版）';
+      titleSpan.textContent = 'Gemini 字体与排版 · v1.2.6（GitHub 云端版）';
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'gfs-drawer-close';

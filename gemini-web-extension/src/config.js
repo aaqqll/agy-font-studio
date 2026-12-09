@@ -34,6 +34,7 @@
     terminalSize: 0,
     uiScale: 1,
     lineHeight: 1.72,
+    paragraphSpacing: 0,
     weights: { base: 400, strong: 600, heading: 700 },
     colors: {},
     md: {
@@ -49,6 +50,7 @@
         codeBlock: 18
       },
       lineHeight: 0,
+      paragraphSpacing: 0,
       headingLineHeight: 0,
       codeLineHeight: 0,
       syncLightFromDark: true,
@@ -518,6 +520,10 @@
     if ('terminalSize' in src) out.terminalSize = integer(src.terminalSize, 0, 28, 0);
     if ('uiScale' in src) out.uiScale = Math.round(number(src.uiScale, 0.85, 1.3, 1) * 100) / 100;
     if ('lineHeight' in src) out.lineHeight = Math.round(number(src.lineHeight, 0, 2.4, 0) * 100) / 100;
+    if ('paragraphSpacing' in src) {
+      const p = integer(src.paragraphSpacing, 0, 36, 0);
+      out.paragraphSpacing = p > 0 ? Math.max(4, p) : 0;
+    }
 
     if (isObj(src.weights)) {
       out.weights = {
@@ -538,6 +544,10 @@
       }
       for (const key of ['lineHeight', 'headingLineHeight', 'codeLineHeight']) {
         if (key in md) out.md[key] = Math.round(number(md[key], 0, 2.4, 0) * 100) / 100;
+      }
+      if ('paragraphSpacing' in md) {
+        const mp = integer(md.paragraphSpacing, 0, 36, 0);
+        out.md.paragraphSpacing = mp > 0 ? Math.max(4, mp) : 0;
       }
       if (isObj(md.sizes)) {
         out.md.sizes = {};
@@ -929,6 +939,14 @@
       rules.push(
         `html:root body ${MD_ROOT} blockquote{border-left-width:3px!important;border-left-style:solid!important;padding:8px 14px!important;border-radius:0 8px 8px 0!important;background:rgba(128,128,128,.07)!important;margin:10px 0!important;}`
       );
+    }
+
+    const paraGap = md.paragraphSpacing || state.paragraphSpacing;
+    if (paraGap) {
+      const liGap = Math.max(2, Math.round(paraGap * 0.45));
+      rules.push(`html:root:root body ${MD_ROOT} :is(p,ul,ol,blockquote){margin-top:0!important;margin-bottom:${paraGap}px!important;}`);
+      rules.push(`html:root:root body ${MD_ROOT} :is(p,ul,ol,blockquote):last-child{margin-bottom:0!important;}`);
+      rules.push(`html:root:root body ${MD_ROOT} li + li{margin-top:${liGap}px!important;}`);
     }
 
     if (g.enhanceTables) {

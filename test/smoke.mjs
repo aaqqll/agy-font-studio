@@ -103,4 +103,23 @@ const uiNoCompactNoTightCss = buildCss({ ui: { fontSize: 15, lineHeight: 20, ite
 ok('ui custom values apply and disabling tightSpacing/compactSync omits those rules', uiNoCompactNoTightCss.includes('font-size:15px!important;line-height:20px!important;font-weight:600!important') && uiNoCompactNoTightCss.includes('height:34px!important') && !uiNoCompactNoTightCss.includes('[data-ag-cs-sidebar-compact="on"]') && !uiNoCompactNoTightCss.includes('gap:1px!important'));
 ok('ui CSS uses var(--font-sans) without hardcoded family and avoids [class*=]', uiDefaultCss.includes('font-family:var(--font-sans)!important') && !uiDefaultCss.includes('[class*='));
 ok('ui.js renders top-bar and sidebar UI typography controls and reset button', uiSrc.includes("['ui', '顶栏与侧栏']") && uiSrc.includes('data-section="ui"') && uiSrc.includes('data-reset-ui') && uiSrc.includes("toggleRow('启用顶栏与侧栏 UI 排版'") && uiSrc.includes("'ui.enabled'") && uiSrc.includes('data-ui-range') && uiSrc.includes('data-ui-num') && uiSrc.includes('data-ui-weight') && uiSrc.includes("'ui.tightSpacing'") && uiSrc.includes("'ui.compactSync'"));
+
+// Body line-spacing & paragraph-spacing checks
+ok('paragraphSpacing defaults to 0 and clamps 4..36', normalize({}).paragraphSpacing === 0 && normalize({ paragraphSpacing: 2 }).paragraphSpacing === 4 && normalize({ paragraphSpacing: 99 }).paragraphSpacing === 36 && normalize({ md: { paragraphSpacing: 18 } }).md.paragraphSpacing === 18);
+const paraCss = buildCss({ lineHeight: 1.85, paragraphSpacing: 16 });
+ok('global lineHeight and paragraphSpacing emit high-specificity body spacing CSS', paraCss.includes('line-height:1.85!important') && paraCss.includes(':is(p,ul,ol,blockquote){margin-top:0!important;margin-bottom:16px!important;}') && paraCss.includes(':is(p,ul,ol,blockquote):last-child{margin-bottom:0!important;}') && paraCss.includes('li + li{margin-top:7px!important;}'));
+const mdParaOverrideCss = buildCss({ paragraphSpacing: 12, md: { paragraphSpacing: 22 } });
+ok('md.paragraphSpacing overrides global paragraphSpacing', mdParaOverrideCss.includes('margin-bottom:22px!important;') && !mdParaOverrideCss.includes('margin-bottom:12px!important;'));
+ok('ui.js renders line-spacing and paragraph-spacing controls with two-paragraph preview', uiSrc.includes("正文行高（行间距）") && uiSrc.includes("'paragraphSpacing'") && uiSrc.includes("'md.paragraphSpacing'") && uiSrc.includes('第二段正文用于实时预览行间距与段间距'));
+const cbSizeCss = buildCss({ codeSize: 13, md: { sizes: { codeBlock: 26 } } });
+ok('independent codeBlock size supports up to 28px and penetrates .md-code-surface/.code-block/.code-line/pre/code/.shiki with high specificity', cbSizeCss.includes('.md-code-surface .code-block,.md-code-surface .code-block .code-line,.md-code-surface .code-block .code-line span') && cbSizeCss.includes('.shiki code span){font-size:26px!important;}') && cbSizeCss.includes('line-height:1.55!important;'));
+ok('ui.js exposes dedicated codeBlock font size slider in global section', uiSrc.includes("rangeRow('代码块字号'") && uiSrc.includes("'md.sizes.codeBlock'"));
+
+// Conversation reading width checks
+ok('contentMaxWidth defaults to 0 and clamps 480..2400', normalize({}).contentMaxWidth === 0 && normalize({}).contentFullWidth === false && normalize({ contentMaxWidth: 200 }).contentMaxWidth === 480 && normalize({ contentMaxWidth: 5000 }).contentMaxWidth === 2400);
+const widthCss = buildCss({ contentMaxWidth: 1280 });
+ok('contentMaxWidth overrides --max-conversation-width and autoscroll/composer wrappers', widthCss.includes('--max-conversation-width:min(1280px, 100%)!important') && widthCss.includes('[data-testid="autoscroll-viewport"] > div.mx-auto.w-full') && widthCss.includes('[data-testid="conversation-view"] > div.flex-shrink-0 > div.w-full'));
+const fullWidthCss = buildCss({ contentMaxWidth: 760, contentFullWidth: true });
+ok('contentFullWidth overrides contentMaxWidth with 100%', fullWidthCss.includes('--max-conversation-width:100%!important') && fullWidthCss.includes('max-width:100%!important'));
+ok('ui.js renders conversation width presets, slider, and full-width toggle', uiSrc.includes('data-width-preset') && uiSrc.includes('data-range="contentMaxWidth"') && uiSrc.includes("'contentFullWidth'"));
 console.log(`\nPASS: ${passed} checks`);

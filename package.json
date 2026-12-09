@@ -1,6 +1,6 @@
 {
   "name": "agy-font-studio",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "private": true,
   "type": "module",
   "description": "Native Antigravity font & Markdown typography plugin + Gemini Web Chrome extension & Userscript",

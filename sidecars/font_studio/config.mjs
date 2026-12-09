@@ -26,6 +26,9 @@ export const DEFAULTS = {
   terminalSize: 0,
   uiScale: 1,
   lineHeight: 0,
+  paragraphSpacing: 0,
+  contentMaxWidth: 0,
+  contentFullWidth: false,
   weights: { base: 400, strong: 600, heading: 700 },
   colors: {},
   md: {
@@ -35,6 +38,7 @@ export const DEFAULTS = {
     cjkFamily: STACK.sarasa,
     sizes: {},
     lineHeight: 0,
+    paragraphSpacing: 0,
     headingLineHeight: 0,
     codeLineHeight: 0,
     colors: {},
@@ -68,7 +72,7 @@ export const FONT_CHOICES = [
 export const MD_SIZES = [
   ['base', '正文', 10, 32], ['h1', '一级标题', 14, 44], ['h2', '二级标题', 13, 40],
   ['h3', '三级标题', 12, 36], ['h4', '四级标题', 11, 32], ['small', '辅助文字', 9, 24],
-  ['table', '表格', 9, 24], ['code', '行内代码', 8, 24], ['codeBlock', '代码块', 8, 24]
+  ['table', '表格', 9, 24], ['code', '行内代码', 8, 24], ['codeBlock', '代码块', 8, 28]
 ];
 
 export const COLOR_FIELDS = [
@@ -298,6 +302,11 @@ export function normalize(raw) {
   out.terminalSize = integer(raw.terminalSize, 0, 28, 0);
   out.uiScale = Math.round(number(raw.uiScale, 0.85, 1.3, 1) * 100) / 100;
   out.lineHeight = Math.round(number(raw.lineHeight, 0, 2.4, 0) * 100) / 100;
+  const rawPara = integer(raw.paragraphSpacing, 0, 36, 0);
+  out.paragraphSpacing = rawPara > 0 ? Math.max(4, rawPara) : 0;
+  const rawWidth = integer(raw.contentMaxWidth, 0, 2400, 0);
+  out.contentMaxWidth = rawWidth > 0 ? Math.max(480, rawWidth) : 0;
+  out.contentFullWidth = Boolean(raw.contentFullWidth);
   const weights = object(raw.weights);
   out.weights = {
     base: integer(weights.base, 100, 900, 400),
@@ -312,6 +321,8 @@ export function normalize(raw) {
   for (const key of ['lineHeight', 'headingLineHeight', 'codeLineHeight']) {
     out.md[key] = Math.round(number(md[key], 0, 2.4, 0) * 100) / 100;
   }
+  const mdPara = integer(md.paragraphSpacing, 0, 36, 0);
+  out.md.paragraphSpacing = mdPara > 0 ? Math.max(4, mdPara) : 0;
   const sizes = object(md.sizes);
   for (const [suffix, , min, max] of MD_SIZES) {
     const size = integer(sizes[suffix], 0, max, 0);
@@ -345,7 +356,9 @@ function colorDeclarations(colors, mode) {
 
 const MD_ROOT = ':is([data-markdown-root],[data-testid="agent-response"] .markdown-body,[data-testid="agent-response"] .prose)';
 const USER_AND_INPUT = ':is([data-testid="user-message-content"],[data-testid="user-message-content"] > div,[data-chat-mention-drop-target] [data-lexical-editor="true"],[data-chat-mention-drop-target] [data-lexical-editor="true"] :is(p,span,li),[data-lexical-editor="true"],[data-lexical-editor="true"] :is(p,span,li),[data-lexical-placeholder="true"],[data-lexical-placeholder="true"]::before)';
-const CODE_ROOT = `:is(${MD_ROOT} pre,${MD_ROOT} code,.md-code-block,[data-testid="agent-response"] pre,[data-testid="agent-response"] code)`;
+const CODE_ROOT = `:is(${MD_ROOT} pre,${MD_ROOT} code,.md-code-block,.md-code-surface .code-block,.md-code-surface .code-block .code-line,${MD_ROOT} .code-block,${MD_ROOT} .code-block .code-line,[data-testid="agent-response"] pre,[data-testid="agent-response"] code,[data-testid="agent-response"] .code-block,[data-testid="agent-response"] .code-block .code-line)`;
+const CODE_BLOCK_TEXT = `:is(.md-code-block pre,.md-code-block code,.md-code-block code span,.md-code-surface .code-block,.md-code-surface .code-block .code-line,.md-code-surface .code-block .code-line span,${MD_ROOT} .code-block,${MD_ROOT} .code-block .code-line,${MD_ROOT} .code-block .code-line span,[data-testid="agent-response"] .code-block,[data-testid="agent-response"] .code-block .code-line,[data-testid="agent-response"] .code-block .code-line span,[data-testid="agent-response"] pre,[data-testid="agent-response"] pre code,[data-testid="agent-response"] pre code span,${MD_ROOT} pre,${MD_ROOT} pre code,${MD_ROOT} pre code span,.shiki,.shiki code,.shiki code span)`;
+const CODE_BLOCK_LINES = `:is(.md-code-block,.md-code-surface .code-block,.md-code-surface .code-block .code-line,${MD_ROOT} .code-block,${MD_ROOT} .code-block .code-line,[data-testid="agent-response"] .code-block,[data-testid="agent-response"] .code-block .code-line,[data-testid="agent-response"] pre,${MD_ROOT} pre)`;
 const INLINE_CODE = `:is(${MD_ROOT} :not(pre)>code,[data-testid="agent-response"] :not(pre)>code)`;
 const ICON_EXCLUDE = ':not(.codicon,.codicon *,.google-symbols,.google-symbols *,.material-symbols-outlined,.material-symbols-outlined *,.material-symbols-rounded,.material-symbols-rounded *,.material-symbols-sharp,.material-symbols-sharp *,.xterm,.xterm *)';
 
@@ -460,9 +473,9 @@ function mdColorCss(colors, dark = false) {
     scoped(`${MD_ROOT} li::marker`, 'color', value('marker')),
     scoped(INLINE_CODE, 'color', value('inlineCode')),
     scoped(INLINE_CODE, 'background-color', value('inlineCodeBg')),
-    scoped(`:is(.md-code-block,[data-testid="agent-response"] pre,${MD_ROOT} pre)`, 'background-color', value('codeBlockBg')),
-    scoped(`:is(.md-code-block,[data-testid="agent-response"] pre,${MD_ROOT} pre)`, 'color', value('codeBlockText')),
-    scoped(`:is(.md-code-block,[data-testid="agent-response"] pre,${MD_ROOT} pre) :is(.hljs-comment,.token.comment,span[style*="--shiki-token-comment"])`, 'color', value('comment')),
+    scoped(`:is(.md-code-block,.md-code-surface,[data-testid="agent-response"] pre,${MD_ROOT} pre)`, 'background-color', value('codeBlockBg')),
+    scoped(`:is(.md-code-block,.md-code-surface .code-block,.md-code-surface .code-block .code-line,[data-testid="agent-response"] pre,${MD_ROOT} pre)`, 'color', value('codeBlockText')),
+    scoped(`:is(.md-code-block,.md-code-surface,.code-block,[data-testid="agent-response"] pre,${MD_ROOT} pre) :is(.hljs-comment,.token.comment,span[style*="--shiki-token-comment"])`, 'color', value('comment')),
     scoped(`${MD_ROOT} :is(th,td)`, 'border-bottom-color', value('tableBorder')),
     scoped(`${MD_ROOT} blockquote`, 'border-left-color', value('quote')),
     scoped(`${MD_ROOT} hr`, 'background-color', value('rule'))
@@ -491,8 +504,12 @@ export function buildCss(raw) {
   if (state.colors.secondary?.dark) rules.push(`html:root body:is(.dark,.dark-theme,.theme-dark) .text-muted-foreground{color:${state.colors.secondary.dark}!important;}`);
 
   if (state.textSize) rules.push(`html:root body ${MD_ROOT} :is(p,li,blockquote){font-size:${state.textSize}px!important;}`);
-  if (state.codeSize) rules.push(`html:root body ${CODE_ROOT}{font-size:${state.codeSize}px!important;}`);
-  if (state.lineHeight) rules.push(`html:root body ${MD_ROOT} :is(p,li,blockquote){line-height:${state.lineHeight}!important;}`);
+  if (state.codeSize) {
+    rules.push(`html:root:root:root body ${CODE_ROOT}{font-size:${state.codeSize}px!important;}`);
+    rules.push(`html:root:root:root body ${CODE_BLOCK_TEXT}{font-size:${state.codeSize}px!important;}`);
+    if (!state.md.codeLineHeight) rules.push(`html:root:root:root body ${CODE_BLOCK_LINES}{line-height:1.55!important;}`);
+  }
+  if (state.lineHeight) rules.push(`html:root:root:root body ${MD_ROOT} :is(p,li,blockquote,dd,dt){line-height:${state.lineHeight}!important;}`);
   rules.push(`html:root body ${MD_ROOT}{--agy-fs-weight-base:${state.weights.base};--agy-fs-weight-strong:${state.weights.strong};--agy-fs-weight-heading:${state.weights.heading};font-weight:${state.weights.base}!important;}`);
   rules.push(`html:root body ${MD_ROOT} :is(strong,b){font-weight:${state.weights.strong}!important;}`);
   rules.push(`html:root body ${MD_ROOT} :is(h1,h2,h3,h4,h5,h6){font-weight:${state.weights.heading}!important;}`);
@@ -513,20 +530,37 @@ export function buildCss(raw) {
   applySize(`${MD_ROOT} :is(small,.text-sm,.text-xs)`, sizes.small);
   applySize(`${MD_ROOT} :is(table,th,td)`, sizes.table);
   applySize(INLINE_CODE, sizes.code);
-  applySize(`:is(.md-code-block,[data-testid="agent-response"] pre,${MD_ROOT} pre,${MD_ROOT} pre code)`, sizes.codeBlock);
-  if (md.lineHeight) rules.push(`html:root body ${MD_ROOT} :is(p,li,blockquote){line-height:${md.lineHeight}!important;}`);
+  if (sizes.codeBlock) {
+    rules.push(`html:root:root:root body ${CODE_BLOCK_TEXT}{font-size:${sizes.codeBlock}px!important;}`);
+    if (!md.codeLineHeight) rules.push(`html:root:root:root body ${CODE_BLOCK_LINES}{line-height:1.55!important;}`);
+  }
+  if (md.lineHeight) rules.push(`html:root:root:root body ${MD_ROOT} :is(p,li,blockquote,dd,dt){line-height:${md.lineHeight}!important;}`);
+  const paraGap = md.paragraphSpacing || state.paragraphSpacing;
+  if (paraGap) {
+    const liGap = Math.max(2, Math.round(paraGap * 0.45));
+    rules.push(`html:root:root:root body ${MD_ROOT} :is(p,ul,ol,blockquote){margin-top:0!important;margin-bottom:${paraGap}px!important;}`);
+    rules.push(`html:root:root:root body ${MD_ROOT} :is(p,ul,ol,blockquote):last-child{margin-bottom:0!important;}`);
+    rules.push(`html:root:root:root body ${MD_ROOT} li + li{margin-top:${liGap}px!important;}`);
+  }
   if (md.headingLineHeight) rules.push(`html:root body ${MD_ROOT} :is(h1,h2,h3,h4,h5,h6){line-height:${md.headingLineHeight}!important;}`);
-  if (md.codeLineHeight) rules.push(`html:root body :is(.md-code-block,[data-testid="agent-response"] pre,${MD_ROOT} pre){line-height:${md.codeLineHeight}!important;}`);
-  if (md.codeFamily) rules.push(`html:root body ${CODE_ROOT}{font-family:${md.codeFamily}!important;font-variation-settings:normal!important;}`);
-  if (md.commentFamily) rules.push(`html:root body :is([data-testid="agent-response"],${MD_ROOT},.md-code-block) :is(.hljs-comment,.token.comment,span[style*="--shiki-token-comment"]){font-family:${md.commentFamily}!important;font-variation-settings:normal!important;}`);
+  if (md.codeLineHeight) rules.push(`html:root:root:root body ${CODE_BLOCK_LINES}{line-height:${md.codeLineHeight}!important;}`);
+  if (md.codeFamily) rules.push(`html:root:root:root body ${CODE_ROOT}{font-family:${md.codeFamily}!important;font-variation-settings:normal!important;}`);
+  if (md.commentFamily) rules.push(`html:root body :is([data-testid="agent-response"],${MD_ROOT},.md-code-block,.md-code-surface,.code-block) :is(.hljs-comment,.token.comment,span[style*="--shiki-token-comment"]){font-family:${md.commentFamily}!important;font-variation-settings:normal!important;}`);
   if (md.cjkFamily) {
     const family = firstFamily(md.cjkFamily) || 'Sarasa Mono SC';
     rules.push(`@font-face{font-family:'agy-font-studio-cjk';src:local('${family.replace(/'/g, '')}');unicode-range:${CJK_RANGE};font-display:swap;}`);
-    rules.push(`html:root body ${CODE_ROOT}{font-family:'agy-font-studio-cjk',${md.codeFamily || state.codeFamily || 'var(--font-mono,ui-monospace,monospace)'}!important;}`);
+    rules.push(`html:root:root:root body ${CODE_ROOT}{font-family:'agy-font-studio-cjk',${md.codeFamily || state.codeFamily || 'var(--font-mono,ui-monospace,monospace)'}!important;}`);
   }
   rules.push(mdColorCss(md.colors, false), mdColorCss(md.colors, true));
   const chrome = uiChromeCss(state.ui);
   if (chrome) rules.push(chrome);
+  const chatWidthExpr = state.contentFullWidth
+    ? '100%'
+    : (state.contentMaxWidth ? `min(${state.contentMaxWidth}px, 100%)` : '');
+  if (chatWidthExpr) {
+    rules.push(`html:root:root:root body{--max-conversation-width:${chatWidthExpr}!important;}`);
+    rules.push(`html:root:root:root body :is([data-testid="autoscroll-viewport"] > div.mx-auto.w-full,[data-testid="conversation-view"] > div.flex-shrink-0 > div.w-full){max-width:${chatWidthExpr}!important;}`);
+  }
   if (state.longSessionOptimize) {
     rules.push('[data-testid="autoscroll-viewport"] .relative.flex.flex-col>div.flex.items-start:not(:nth-last-child(-n+3)):not([data-ag-cs-bleed="1"]){content-visibility:auto;contain-intrinsic-size:auto 420px;}');
   }

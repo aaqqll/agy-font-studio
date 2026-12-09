@@ -212,6 +212,8 @@
     const codeSize = md.sizes.code || state.codeSize || Math.max(12, baseSize - 2);
     const blockSize = md.sizes.codeBlock || state.codeSize || Math.max(12, baseSize - 2);
     const lh = md.lineHeight || state.lineHeight || 1.7;
+    const pGap = md.paragraphSpacing || state.paragraphSpacing;
+    const pStyle = pGap ? `margin:0 0 ${pGap}px 0` : 'margin:0 0 8px 0';
 
     const bg = getColor(g.colors, 'pageBg', m === 'dark' ? '#131314' : '#ffffff');
     const fg = getMdColor('text', getColor(state.colors, 'text', m === 'dark' ? '#e3e3e3' : '#1f1f1f'));
@@ -230,7 +232,8 @@
     return `
       <div class="gfs-preview-box is-${m}" style="background:${bg};color:${fg};font-family:${esc(textFam)};font-size:${Math.min(baseSize, 22)}px;line-height:${lh};font-weight:${state.weights.base}">
         <h2 style="font-size:${Math.min(h2Size, 26)}px;font-weight:${state.weights.heading};color:${heading}">Gemini 排版实时预览</h2>
-        <p>这是正文效果，包含 <strong style="font-weight:${state.weights.strong};color:${strong}">重点强调</strong>、<span style="color:${link};text-decoration:underline;text-underline-offset:2px">参考链接</span> 和 <code style="font-family:${esc(codeFam)};font-size:${Math.min(codeSize, 18)}px;color:${inlineCode};background:${inlineBg}">renderStyle()</code>。</p>
+        <p style="${pStyle}">这是正文效果，包含 <strong style="font-weight:${state.weights.strong};color:${strong}">重点强调</strong>、<span style="color:${link};text-decoration:underline;text-underline-offset:2px">参考链接</span> 和 <code style="font-family:${esc(codeFam)};font-size:${Math.min(codeSize, 18)}px;color:${inlineCode};background:${inlineBg}">renderStyle()</code>。</p>
+        <p style="${pStyle}">第二段正文用于实时预览行间距与段间距的阅读节奏。</p>
         <blockquote style="border-left-color:${quote}">引用块与中英文混排视觉参考。</blockquote>
         <div class="gfs-preview-code">
           <div class="gfs-preview-banner" style="color:${banner}">typescript · 代码块顶栏</div>
@@ -384,9 +387,11 @@
           ${familyRow('正文字体', '界面与普通对话文字', state.textFamily, 'textFamily', false)}
           ${familyRow('代码字体', '行内代码与默认代码块字体', state.codeFamily, 'codeFamily', true)}
           ${rangeRow('正文字号', '0 = 跟随 Gemini 原生', state.textSize, 10, 32, 'textSize', 'px', 1)}
-          ${rangeRow('代码字号', '0 = 跟随 Gemini 原生', state.codeSize, 8, 24, 'codeSize', 'px', 1)}
+          ${rangeRow('代码字号', '行内代码与默认代码块；0 = 跟随 Gemini 原生', state.codeSize, 8, 24, 'codeSize', 'px', 1)}
+          ${rangeRow('代码块字号', '独立控制代码块字体大小（8–28px）；0 = 跟随代码字号', md.sizes.codeBlock || 0, 8, 28, 'md.sizes.codeBlock', 'px', 1)}
           ${rangeRow('界面缩放', '整体页面比例，100% = 原始大小', Math.round(state.uiScale * 100), 85, 130, 'uiScale', '%', 1)}
-          ${rangeRow('正文行高', '倍数；0 = 跟随原生', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.04)}
+          ${rangeRow('正文行高（行间距）', '行内多行间距倍数；0 = 跟随原生', state.lineHeight, 1, 2.4, 'lineHeight', '', 0.04)}
+          ${rangeRow('正文段间距', '相邻段落与列表块间距（px）；0 = 跟随原生', state.paragraphSpacing, 4, 36, 'paragraphSpacing', 'px', 1)}
           ${weightRow('常规字重', 'base')}
           ${weightRow('强调字重', 'strong')}
           ${weightRow('标题字重', 'heading')}
@@ -404,7 +409,8 @@
           ${cfg.MD_SIZES.map(([key, label, min, max]) =>
             rangeRow(label, '0 = 跟随全局或原生', md.sizes[key] || 0, min, max, `md.sizes.${key}`, 'px', 1)
           ).join('')}
-          ${rangeRow('Markdown 正文行高', '覆盖全局行高；0 = 跟随', md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.04)}
+          ${rangeRow('Markdown 正文行高（行间距）', '覆盖全局行间距；0 = 跟随', md.lineHeight, 1, 2.4, 'md.lineHeight', '', 0.04)}
+          ${rangeRow('Markdown 段间距', '覆盖全局段间距（px）；0 = 跟随全局或原生', md.paragraphSpacing, 4, 36, 'md.paragraphSpacing', 'px', 1)}
           ${rangeRow('Markdown 标题行高', '0 = 跟随原生', md.headingLineHeight, 1, 2.4, 'md.headingLineHeight', '', 0.04)}
           ${rangeRow('代码块行高', '0 = 跟随原生', md.codeLineHeight, 1, 2.4, 'md.codeLineHeight', '', 0.04)}
         </section>` : ''}
